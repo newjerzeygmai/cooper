@@ -1,72 +1,113 @@
 <!DOCTYPE html>
 <html>
-<body style="font-family:Arial;max-width:600px;margin:20px auto;padding:0 10px;">
-<h1>My Cooper Records</h1>
+<head>
+<meta charset="utf-8">
+<title>My Records</title>
+</head>
+<body style="font-family:Arial;max-width:650px;margin:20px auto;padding:0 10px;">
+<h2>My Records</h2>
+
+<p><b>Hospital address (FHIR):</b><br>
+<input id="iss" style="width:95%;padding:8px;" value="https://epicproxy.et0578.epichosted.com/FHIRProxy/api/FHIR/R4">
+</p>
+<p>
+<button onclick="pick('https://epicproxy.et0578.epichosted.com/FHIRProxy/api/FHIR/R4')">Cooper</button>
+<button onclick="pick('https://epicproxy.et1017.epichosted.com/FHIRProxy/api/FHIR/R4')">Virtua</button>
+<button onclick="pick('https://fhir.epic.com/interconnect-fhir-oauth/api/FHIR/R4')">Epic Practice</button>
+</p>
+
 <button onclick="start()" style="padding:15px 25px;font-size:18px;">
-  Connect to Cooper
+  Connect
 </button>
 <button id="dl" onclick="download()" style="padding:15px 25px;font-size:18px;display:none;">
   Save My Records to My PC
 </button>
-<pre id="out"></pre>
+
+<pre id="out" style="white-space:pre-wrap;background:#f4f4f4;padding:10px;"></pre>
+
 <script>
-const ISS = 'https://epicproxy.et0578.epichosted.com/FHIRProxy/api/FHIR/R4/';
 const CLIENT_ID = '698fbcc8-1275-4ffc-b82d-a96164fc56ee';
 const REDIRECT_URI = 'https://newjerzeygmai.github.io/cooper/';
 const out = document.getElementById('out');
 let allRecords = {};
-
+function iss() { return document.getElementById('iss').value.trim().replace(/\/+$/,''); }
+function pick(u) { document.getElementById('iss').value = u; }
 function say(t) { out.textContent += t + '\n'; }
-
-async function cfg() {
-  return fetch(ISS + '.well-known/smart-configuration').then(r => r.json());
+function b64url(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 
 async function start() {
-  const c = await cfg();
-  sessionStorage.setItem('state', crypto.randomUUID());
-  location.assign(c.authorization_endpoint +
-    '?response_type=code&client_id=' + CLIENT_ID +
+  out.textContent = '';
+  const base = iss();
+  say('Reading ' + base + ' ...');
+  let cfgResp;
+  try {
+    cfgResp = await fetch(base + '/.well-known/smart-configuration').then(r => r.json());
+  } catch (e) { say('CANNOT READ THIS HOSPITAL: ' + e.message); return; }
+  if (!cfgResp.authorization_endpoint) { say('NO AUTH ENDPOINT FOUND. Raw: ' + JSON.stringify(cfgResp).slice(0,300)); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  sessionStorage.setItem('verifier', verifier);
+  sessionStorage.setItem('iss', base);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256',
+    new TextEncoder().encode(verifier)));
+  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  sessionStorage.setItem('state', state);
+  location.assign(cfgResp.authorization_endpoint +
+    '?response_type=code' +
+    '&client_id=' + CLIENT_ID +
     '&redirect_uri=' + encodeURIComponent(REDIRECT_URI) +
-    '&scope=launch/patient openid fhirUser patient/*.rs offline_access' +
-    '&state=' + sessionStorage.getItem('state') +
-    '&aud=' + encodeURIComponent(ISS));
+    '&scope=' + encodeURIComponent('launch/patient patient/*.read openid fhirUser') +
+    '&state=' + state +
+    '&code_challenge=' + challenge +
+    '&code_challenge_method=S256' +
+    '&aud=' + encodeURIComponent(base));
 }
 
 async function main() {
-  const code = new URLSearchParams(location.search).get('code');
+  const p = new URLSearchParams(location.search);
+  const code = p.get('code');
+  const err = p.get('error');
+  if (err) { say('LOGIN ERROR: ' + err + ' — ' + (p.get('error_description')||'')); return; }
   if (!code) return;
-  say('Connecting to Cooper...');
-  const c = await cfg();
-
-  const tok = await fetch(c.token_endpoint, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-    body: new URLSearchParams({
-      grant_type: 'authorization_code',
-      code: code,
-      redirect_uri: REDIRECT_URI,
-      client_id: CLIENT_ID
-    })
-  }).then(r => r.json());
-
-  if (!tok.access_token) { say('ERROR: ' + JSON.stringify(tok, null, 2)); return; }
-  sessionStorage.setItem('token', tok.access_token);
-  say('Connected!\n');
-
-  for (const type of ['Patient','AllergyIntolerance','Condition',
-                      'Immunization','MedicationRequest','Observation',
-                      'Procedure','DocumentReference']) {
-    try {
-      const b = await fetch(ISS + type + '?patient=' + tok.patient + '&_count=100',
-        {headers: {'Authorization': 'Bearer ' + tok.access_token}})
-        .then(r => r.json());
-      allRecords[type] = b;
-      say(type + ': ' + (b.total ?? b.entry?.length ?? 0) + ' records');
-    } catch (e) { say(type + ': error'); }
-  }
-  say('\nNow click "Save My Records to My PC".');
-  document.getElementById('dl').style.display = 'inline-block';
+  const base = sessionStorage.getItem('iss') || iss();
+  say('Trading the code at ' + base + ' ...');
+  try {
+    const cfgResp = await fetch(base + '/.well-known/smart-configuration').then(r => r.json());
+    const tok = await fetch(cfgResp.token_endpoint, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: code,
+        redirect_uri: REDIRECT_URI,
+        client_id: CLIENT_ID,
+        code_verifier: sessionStorage.getItem('verifier')
+      })
+    }).then(r => r.json());
+    if (!tok.access_token) { say('TOKEN ERROR: ' + JSON.stringify(tok, null, 2)); return; }
+    say('Connected! Patient ID: ' + (tok.patient || 'not returned') + '\n');
+    for (const type of ['Patient','AllergyIntolerance','Condition',
+                        'Immunization','MedicationRequest','Observation',
+                        'Procedure','DocumentReference','Encounter','Coverage',
+                        'DiagnosticReport','CarePlan','CareTeam','Goal','Device']) {
+      try {
+        const r = await fetch(base + '/' + type + '?patient=' + tok.patient + '&_count=100',
+          {headers: {'Authorization': 'Bearer ' + tok.access_token}});
+        if (!r.ok) {
+          const t = await r.text();
+          say(type + ': HTTP ' + r.status + ' — ' + t.slice(0, 250));
+        } else {
+          const b = await r.json();
+          allRecords[type] = b;
+          say(type + ': ' + (b.total ?? (b.entry ? b.entry.length : 0)) + ' records');
+        }
+      } catch (e) { say(type + ': NETWORK BLOCKED — ' + e.message); }
+    }
+    say('\nNow click "Save My Records to My PC".');
+    document.getElementById('dl').style.display = 'inline-block';
+  } catch (e) { say('ERROR: ' + e.message); }
 }
 
 function download() {
@@ -74,7 +115,7 @@ function download() {
                         {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file);
-  a.download = 'my-cooper-records.json';
+  a.download = 'my-records.json';
   a.click();
 }
 
