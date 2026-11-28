@@ -1,7 +1,84 @@
 <!DOCTYPE html>
 <html>
-<body>
-<h1>My Cooper Records App</h1>
-<p>If you can read this, my app is working.</p>
+<body style="font-family:Arial;max-width:600px;margin:20px auto;padding:0 10px;">
+<h1>My Cooper Records</h1>
+<button onclick="start()" style="padding:15px 25px;font-size:18px;">
+  Connect to Cooper
+</button>
+<button id="dl" onclick="download()" style="padding:15px 25px;font-size:18px;display:none;">
+  Save My Records to My PC
+</button>
+<pre id="out"></pre>
+<script>
+const ISS = 'https://epicproxy.et0578.epichosted.com/FHIRProxy/api/FHIR/R4/';
+const CLIENT_ID = '698fbcc8-1275-4ffc-b82d-a96164fc56ee';
+const REDIRECT_URI = 'https://newjerzeygmai.github.io/cooper/';
+const out = document.getElementById('out');
+let allRecords = {};
+
+function say(t) { out.textContent += t + '\n'; }
+
+async function cfg() {
+  return fetch(ISS + '.well-known/smart-configuration').then(r => r.json());
+}
+
+async function start() {
+  const c = await cfg();
+  sessionStorage.setItem('state', crypto.randomUUID());
+  location.assign(c.authorization_endpoint +
+    '?response_type=code&client_id=' + CLIENT_ID +
+    '&redirect_uri=' + encodeURIComponent(REDIRECT_URI) +
+    '&scope=launch/patient openid fhirUser patient/*.rs offline_access' +
+    '&state=' + sessionStorage.getItem('state') +
+    '&aud=' + encodeURIComponent(ISS));
+}
+
+async function main() {
+  const code = new URLSearchParams(location.search).get('code');
+  if (!code) return;
+  say('Connecting to Cooper...');
+  const c = await cfg();
+
+  const tok = await fetch(c.token_endpoint, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: code,
+      redirect_uri: REDIRECT_URI,
+      client_id: CLIENT_ID
+    })
+  }).then(r => r.json());
+
+  if (!tok.access_token) { say('ERROR: ' + JSON.stringify(tok, null, 2)); return; }
+  sessionStorage.setItem('token', tok.access_token);
+  say('Connected!\n');
+
+  for (const type of ['Patient','AllergyIntolerance','Condition',
+                      'Immunization','MedicationRequest','Observation',
+                      'Procedure','DocumentReference']) {
+    try {
+      const b = await fetch(ISS + type + '?patient=' + tok.patient + '&_count=100',
+        {headers: {'Authorization': 'Bearer ' + tok.access_token}})
+        .then(r => r.json());
+      allRecords[type] = b;
+      say(type + ': ' + (b.total ?? b.entry?.length ?? 0) + ' records');
+    } catch (e) { say(type + ': error'); }
+  }
+  say('\nNow click "Save My Records to My PC".');
+  document.getElementById('dl').style.display = 'inline-block';
+}
+
+function download() {
+  const file = new Blob([JSON.stringify(allRecords, null, 2)],
+                        {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = 'my-cooper-records.json';
+  a.click();
+}
+
+main();
+</script>
 </body>
 </html>
