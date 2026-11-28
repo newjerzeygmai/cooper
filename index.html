@@ -19,6 +19,14 @@
 <button onclick="start()" style="padding:15px 25px;font-size:18px;">
   Connect
 </button>
+
+<hr>
+<p><b>Manual trade — paste a code here if the automatic one fails:</b><br>
+<input id="mc" style="width:95%;padding:8px" placeholder="paste code here">
+<button onclick="manualTrade()" style="padding:10px 15px;">Trade this code</button>
+</p>
+<hr>
+
 <button id="dl" onclick="download()" style="padding:15px 25px;font-size:18px;display:none;">
   Save My Records to My PC
 </button>
@@ -38,15 +46,19 @@ function b64url(buf) {
     .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 
+async function cfgGet(base) {
+  return fetch(base + '/.well-known/smart-configuration').then(r => r.json());
+}
+
 async function start() {
   out.textContent = '';
   const base = iss();
   say('Reading ' + base + ' ...');
   let cfgResp;
   try {
-    cfgResp = await fetch(base + '/.well-known/smart-configuration').then(r => r.json());
+    cfgResp = await cfgGet(base);
   } catch (e) { say('CANNOT READ THIS HOSPITAL: ' + e.message); return; }
-  if (!cfgResp.authorization_endpoint) { say('NO AUTH ENDPOINT FOUND. Raw: ' + JSON.stringify(cfgResp).slice(0,300)); return; }
+  if (!cfgResp.authorization_endpoint) { say('NO AUTH ENDPOINT FOUND.'); return; }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   sessionStorage.setItem('verifier', verifier);
   sessionStorage.setItem('iss', base);
@@ -65,48 +77,62 @@ async function start() {
     '&aud=' + encodeURIComponent(base));
 }
 
-async function main() {
-  const p = new URLSearchParams(location.search);
-  const code = p.get('code');
-  const err = p.get('error');
-  if (err) { say('LOGIN ERROR: ' + err + ' — ' + (p.get('error_description')||'')); return; }
-  if (!code) return;
+async function trade(code) {
   const base = sessionStorage.getItem('iss') || iss();
   say('Trading the code at ' + base + ' ...');
+  const cfgResp = await cfgGet(base);
+  const tok = await fetch(cfgResp.token_endpoint, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: code,
+      redirect_uri: REDIRECT_URI,
+      client_id: CLIENT_ID,
+      code_verifier: sessionStorage.getItem('verifier')
+    })
+  }).then(r => r.json());
+  if (!tok.access_token) { say('TOKEN ERROR: ' + JSON.stringify(tok, null, 2)); return; }
+  out.textContent = 'Connected! Patient ID: ' + (tok.patient || 'not returned') + '\n';
+  for (const type of ['Patient','AllergyIntolerance','Condition',
+                      'Immunization','MedicationRequest','Observation',
+                      'Procedure','DocumentReference','Encounter','Coverage',
+                      'DiagnosticReport','CarePlan','CareTeam','Goal','Device']) {
+    try {
+      const r = await fetch(base + '/' + type + '?patient=' + tok.patient + '&_count=100',
+        {headers: {'Authorization': 'Bearer ' + tok.access_token}});
+      if (!r.ok) {
+        const t = await r.text();
+        say(type + ': HTTP ' + r.status + ' — ' + t.slice(0, 250));
+      } else {
+        const b = await r.json();
+        allRecords[type] = b;
+        say(type + ': ' + (b.total ?? (b.entry ? b.entry.length : 0)) + ' records');
+      }
+    } catch (e) { say(type + ': NETWORK BLOCKED — ' + e.message); }
+  }
+  say('\nNow click "Save My Records to My PC".');
+  document.getElementById('dl').style.display = 'inline-block';
+}
+
+async function main() {
+  const p = new URLSearchParams(location.search);
+  const err = p.get('error');
+  if (err) { say('LOGIN ERROR: ' + err + ' — ' + (p.get('error_description')||'')); return; }
+  const code = p.get('code');
+  if (!code) return;
   try {
-    const cfgResp = await fetch(base + '/.well-known/smart-configuration').then(r => r.json());
-    const tok = await fetch(cfgResp.token_endpoint, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code: code,
-        redirect_uri: REDIRECT_URI,
-        client_id: CLIENT_ID,
-        code_verifier: sessionStorage.getItem('verifier')
-      })
-    }).then(r => r.json());
-    if (!tok.access_token) { say('TOKEN ERROR: ' + JSON.stringify(tok, null, 2)); return; }
-    say('Connected! Patient ID: ' + (tok.patient || 'not returned') + '\n');
-    for (const type of ['Patient','AllergyIntolerance','Condition',
-                        'Immunization','MedicationRequest','Observation',
-                        'Procedure','DocumentReference','Encounter','Coverage',
-                        'DiagnosticReport','CarePlan','CareTeam','Goal','Device']) {
-      try {
-        const r = await fetch(base + '/' + type + '?patient=' + tok.patient + '&_count=100',
-          {headers: {'Authorization': 'Bearer ' + tok.access_token}});
-        if (!r.ok) {
-          const t = await r.text();
-          say(type + ': HTTP ' + r.status + ' — ' + t.slice(0, 250));
-        } else {
-          const b = await r.json();
-          allRecords[type] = b;
-          say(type + ': ' + (b.total ?? (b.entry ? b.entry.length : 0)) + ' records');
-        }
-      } catch (e) { say(type + ': NETWORK BLOCKED — ' + e.message); }
-    }
-    say('\nNow click "Save My Records to My PC".');
-    document.getElementById('dl').style.display = 'inline-block';
+    await trade(code);
+  } catch (e) { say('ERROR: ' + e.message); }
+}
+
+async function manualTrade() {
+  out.textContent = '';
+  const code = document.getElementById('mc').value.trim();
+  if (!code) { say('Paste a code first.'); return; }
+  if (!sessionStorage.getItem('verifier')) { say('No verifier in memory — run Connect first, then paste the code from that run.'); return; }
+  try {
+    await trade(code);
   } catch (e) { say('ERROR: ' + e.message); }
 }
 
