@@ -21,7 +21,7 @@
 </button>
 
 <hr>
-<p><b>Manual trade — paste a code here if the automatic one fails:</b><br>
+<p><b>Manual trade:</b><br>
 <input id="mc" style="width:95%;padding:8px" placeholder="paste code here">
 <button onclick="manualTrade()" style="padding:10px 15px;">Trade this code</button>
 </p>
@@ -45,9 +45,9 @@ function b64url(buf) {
   return btoa(String.fromCharCode(...new Uint8Array(buf)))
     .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
-
 async function cfgGet(base) {
-  return fetch(base + '/.well-known/smart-configuration').then(r => r.json());
+  return fetch(base + '/.well-known/smart-configuration',
+    {headers: {'Accept': 'application/json'}}).then(r => r.json());
 }
 
 async function start() {
@@ -55,9 +55,8 @@ async function start() {
   const base = iss();
   say('Reading ' + base + ' ...');
   let cfgResp;
-  try {
-    cfgResp = await cfgGet(base);
-  } catch (e) { say('CANNOT READ THIS HOSPITAL: ' + e.message); return; }
+  try { cfgResp = await cfgGet(base); }
+  catch (e) { say('CANNOT READ THIS HOSPITAL: ' + e.message); return; }
   if (!cfgResp.authorization_endpoint) { say('NO AUTH ENDPOINT FOUND.'); return; }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   sessionStorage.setItem('verifier', verifier);
@@ -79,7 +78,7 @@ async function start() {
 
 async function trade(code) {
   const base = sessionStorage.getItem('iss') || iss();
-  say('Trading the code at ' + base + ' ...');
+  say('Trading the code ...');
   const cfgResp = await cfgGet(base);
   const tok = await fetch(cfgResp.token_endpoint, {
     method: 'POST',
@@ -99,8 +98,10 @@ async function trade(code) {
                       'Procedure','DocumentReference','Encounter','Coverage',
                       'DiagnosticReport','CarePlan','CareTeam','Goal','Device']) {
     try {
-      const r = await fetch(base + '/' + type + '?patient=' + tok.patient + '&_count=100',
-        {headers: {'Authorization': 'Bearer ' + tok.access_token}});
+      const r = await fetch(base + '/' + type +
+          '?patient=' + tok.patient + '&_count=100&_format=json',
+        {headers: {'Authorization': 'Bearer ' + tok.access_token,
+                   'Accept': 'application/fhir+json'}});
       if (!r.ok) {
         const t = await r.text();
         say(type + ': HTTP ' + r.status + ' — ' + t.slice(0, 250));
@@ -109,7 +110,7 @@ async function trade(code) {
         allRecords[type] = b;
         say(type + ': ' + (b.total ?? (b.entry ? b.entry.length : 0)) + ' records');
       }
-    } catch (e) { say(type + ': NETWORK BLOCKED — ' + e.message); }
+    } catch (e) { say(type + ': PARSE/BLOCK — ' + e.message); }
   }
   say('\nNow click "Save My Records to My PC".');
   document.getElementById('dl').style.display = 'inline-block';
@@ -121,19 +122,15 @@ async function main() {
   if (err) { say('LOGIN ERROR: ' + err + ' — ' + (p.get('error_description')||'')); return; }
   const code = p.get('code');
   if (!code) return;
-  try {
-    await trade(code);
-  } catch (e) { say('ERROR: ' + e.message); }
+  try { await trade(code); } catch (e) { say('ERROR: ' + e.message); }
 }
 
 async function manualTrade() {
   out.textContent = '';
   const code = document.getElementById('mc').value.trim();
   if (!code) { say('Paste a code first.'); return; }
-  if (!sessionStorage.getItem('verifier')) { say('No verifier in memory — run Connect first, then paste the code from that run.'); return; }
-  try {
-    await trade(code);
-  } catch (e) { say('ERROR: ' + e.message); }
+  if (!sessionStorage.getItem('verifier')) { say('No verifier in memory — click Connect first, then use the code from that run.'); return; }
+  try { await trade(code); } catch (e) { say('ERROR: ' + e.message); }
 }
 
 function download() {
