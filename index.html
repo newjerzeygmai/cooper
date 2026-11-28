@@ -93,12 +93,20 @@ async function trade(code) {
   }).then(r => r.json());
   if (!tok.access_token) { say('TOKEN ERROR: ' + JSON.stringify(tok, null, 2)); return; }
   out.textContent = 'Connected! Patient ID: ' + (tok.patient || 'not returned') + '\n';
-  for (const type of ['Patient','AllergyIntolerance','Condition',
-                      'Immunization','MedicationRequest','Observation',
-                      'Procedure','DocumentReference','Encounter','Coverage',
-                      'DiagnosticReport','CarePlan','CareTeam','Goal','Device']) {
+const PULLS = [
+      ['Patient','Patient'], ['AllergyIntolerance','AllergyIntolerance'],
+      ['Condition','Condition'], ['Immunization','Immunization'],
+      ['MedicationRequest','MedicationRequest'], ['Encounter','Encounter'],
+      ['Coverage','Coverage'], ['DiagnosticReport','DiagnosticReport'],
+      ['CareTeam','CareTeam'], ['Device','Device'], ['Procedure','Procedure'],
+      ['DocumentReference','DocumentReference'],
+      ['Observation-Labs','Observation?category=laboratory'],
+      ['Observation-Vitals','Observation?category=vital-signs'],
+      ['CarePlan','CarePlan?category=assess-plan']
+    ];
+    for (const [type, path] of PULLS) {
     try {
-      const r = await fetch(base + '/' + type +
+const r = await fetch(base + '/' + path +
           '?patient=' + tok.patient + '&_count=100&_format=json',
         {headers: {'Authorization': 'Bearer ' + tok.access_token,
                    'Accept': 'application/fhir+json'}});
