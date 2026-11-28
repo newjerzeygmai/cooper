@@ -23,7 +23,7 @@ Since year: <input id="since" value="2015" style="width:70px;padding:5px;">
 </p>
 
 <p>
-Surgery date: <input id="surg" value="2026-12-22" style="width:110px;padding:5px;">
+Surgery date: <input id="surg" value="2025-12-22" style="width:110px;padding:5px;">
 </p>
 
 <button id="connectBtn" onclick="start()" style="padding:15px 25px;font-size:18px;">Connect</button>
@@ -52,6 +52,15 @@ Surgery date: <input id="surg" value="2026-12-22" style="width:110px;padding:5px
 </button>
 </p>
 
+<p id="extra" style="display:none">
+<button onclick="run('attachments')">Download documents / media</button>
+<button onclick="run('research')">Research / IRB search</button>
+<button onclick="run('linked')">Follow linked records</button>
+<button onclick="run('capabilities')">API capabilities</button>
+<button onclick="run('history')">Try surgery resource history</button>
+<button onclick="run('all')">Run all retrieval steps</button>
+</p><p><label><input type="checkbox" id="extended" checked> Include extended surgery period (Nov 1, 2025 to Jan 31, 2026 for default date)</label></p>
+<p><label>Search downloaded data: <input id="term" value="IRB"></label> <button onclick="scan(false)">Find matches</button> <button onclick="save('research-matches.json',matches)">Save matches</button></p>
 <pre id="out" style="white-space:pre-wrap;background:#f4f4f4;padding:10px;font-size:13px;"></pre>
 
 <script>
@@ -59,485 +68,47 @@ const CLIENT_ID = '698fbcc8-1275-4ffc-b82d-a96164fc56ee';
 const REDIRECT_URI = 'https://newjerzeygmai.github.io/cooper/';
 const SCOPE = 'launch/patient patient/*.read openid fhirUser';
 const PAGE_LIMIT = 400;
-
-const out = document.getElementById('out');
-let allRecords = {};
-let meta = {};
-let SESSION = null;
-let busy = false;
-
-/* ------------------------------------------------------------------ */
-/* What to pull on a full run                                          */
-/* ------------------------------------------------------------------ */
-const PULLS = [
-  { label: 'Patient',              type: 'Patient' },
-  { label: 'AllergyIntolerance',   type: 'AllergyIntolerance' },
-  { label: 'Condition',            type: 'Condition' },
-  { label: 'Immunization',         type: 'Immunization' },
-  { label: 'MedicationRequest',    type: 'MedicationRequest' },
-  { label: 'MedicationDispense',   type: 'MedicationDispense' },
-  { label: 'Encounter',            type: 'Encounter' },
-  { label: 'Encounter-Inpatient',  type: 'Encounter', params: { class: 'IMP' } },
-  { label: 'Coverage',             type: 'Coverage' },
-  { label: 'DiagnosticReport',     type: 'DiagnosticReport' },
-  { label: 'Pathology-Surgical',   type: 'DiagnosticReport', params: { category: 'SP' } },
-  { label: 'Specimen',             type: 'Specimen', dateParam: 'collected', yearly: true },
-  { label: 'Procedure',            type: 'Procedure' },
-  { label: 'ServiceRequest',       type: 'ServiceRequest' },
-  { label: 'CareTeam',             type: 'CareTeam' },
-  { label: 'Device',               type: 'Device' },
-  { label: 'Goal',                 type: 'Goal' },
-  { label: 'DocumentReference',    type: 'DocumentReference' },
-  { label: 'Pathology-Document',   type: 'DocumentReference', params: { type: '11526-1' } },
-  { label: 'Observation-Labs',     type: 'Observation', params: { category: 'laboratory' },     yearly: true },
-  { label: 'Observation-Vitals',   type: 'Observation', params: { category: 'vital-signs' },    yearly: true },
-  { label: 'Observation-Survey',   type: 'Observation', params: { category: 'survey' },         yearly: true, deep: true },
-  { label: 'Observation-Exam',     type: 'Observation', params: { category: 'exam' },           yearly: true, deep: true },
-  { label: 'Observation-SocialHx', type: 'Observation', params: { category: 'social-history' }, yearly: true, deep: true },
-  { label: 'Observation-Activity', type: 'Observation', params: { category: 'activity' },       yearly: true, deep: true },
-  { label: 'CarePlan',             type: 'CarePlan', params: { category: 'assess-plan' }, fallback: {} },
-  { label: 'Consent',              type: 'Consent' },
-  { label: 'ResearchSubject',      type: 'ResearchSubject' }
-];
-
-/* ------------------------------------------------------------------ */
-/* What to pull inside a surgery date window                           */
-/* ------------------------------------------------------------------ */
-const DATE_PROBES = [
-  { label: 'Procedure',             type: 'Procedure',             param: 'date' },
-  { label: 'Encounter',             type: 'Encounter',             param: 'date' },
-  { label: 'DiagnosticReport',      type: 'DiagnosticReport',      param: 'date' },
-  { label: 'Observation-Labs',      type: 'Observation',           param: 'date', extra: { category: 'laboratory' } },
-  { label: 'Observation-Vitals',    type: 'Observation',           param: 'date', extra: { category: 'vital-signs' } },
-  { label: 'DocumentReference',     type: 'DocumentReference',     param: 'date' },
-  { label: 'ServiceRequest',        type: 'ServiceRequest',        param: 'authored' },
-  { label: 'MedicationRequest',     type: 'MedicationRequest',     param: 'authored' },
-  { label: 'QuestionnaireResponse', type: 'QuestionnaireResponse', param: 'authored' },
-  { label: 'Appointment',           type: 'Appointment',           param: 'date' },
-  { label: 'Consent',               type: 'Consent',               param: 'date' },
-  { label: 'Coverage',              type: 'Coverage' }
-];
-
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
-function iss() { return document.getElementById('iss').value.trim().replace(/\/+$/, ''); }
-function pick(u) { document.getElementById('iss').value = u; }
-function say(t) { out.textContent += t + '\n'; }
-function show(id) { document.getElementById(id).style.display = 'inline-block'; }
-
-function b64url(buf) {
-  return btoa(String.fromCharCode(...new Uint8Array(buf)))
-    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function shift(d, n) {
-  const t = new Date(d + 'T00:00:00Z');
-  t.setUTCDate(t.getUTCDate() + n);
-  return t.toISOString().slice(0, 10);
-}
-
-function resourceKey(e) {
-  return (e.resource?.resourceType || '?') + '/' +
-         (e.resource?.id || JSON.stringify(e).slice(0, 80));
-}
-
-async function cfgGet(base) {
-  const r = await fetch(base + '/.well-known/smart-configuration',
-    { headers: { 'Accept': 'application/json' } });
-  if (!r.ok) throw new Error('smart-configuration HTTP ' + r.status);
-  return r.json();
-}
-
-/* ------------------------------------------------------------------ */
-/* Transport: follow link.next, dedupe by resourceType/id              */
-/* ------------------------------------------------------------------ */
-async function fetchBundlePages(base, token, build) {
-  let url = build();
-  const seen = new Set();
-  const entries = [];
-  let first = null, pages = 0;
-
-  while (url && pages < PAGE_LIMIT) {
-    const r = await fetch(url, {
-      headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/fhir+json' }
-    });
-    if (!r.ok) {
-      const t = await r.text();
-      const e = new Error('HTTP ' + r.status + ' — ' + t.slice(0, 280));
-      e.status = r.status;
-      throw e;
-    }
-    const b = await r.json();
-    pages++;
-    if (!first) first = b;
-    for (const e of (b.entry || [])) {
-      const k = resourceKey(e);
-      if (seen.has(k)) continue;
-      seen.add(k); entries.push(e);
-    }
-    const next = (b.link || []).find(l => l.relation === 'next');
-    url = next ? new URL(next.url, base + '/').toString() : null;
-  }
-
-  const bundle = first || { resourceType: 'Bundle', type: 'searchset', entry: [] };
-  bundle.entry = entries;
-  bundle.total = entries.length;
-  bundle.__pages = pages;
-  return bundle;
-}
-
-/* ------------------------------------------------------------------ */
-/* Auth                                                                */
-/* ------------------------------------------------------------------ */
-async function start() {
-  out.textContent = '';
-  const base = iss();
-  say('Reading ' + base + ' ...');
-  let cfg;
-  try { cfg = await cfgGet(base); }
-  catch (e) { say('CANNOT READ THIS HOSPITAL: ' + e.message); return; }
-  if (!cfg.authorization_endpoint) { say('NO AUTH ENDPOINT FOUND.'); return; }
-
-  const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
-  const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
-  sessionStorage.setItem('verifier', verifier);
-  sessionStorage.setItem('state', state);
-  sessionStorage.setItem('iss', base);
-
-  const challenge = b64url(await crypto.subtle.digest('SHA-256',
-    new TextEncoder().encode(verifier)));
-
-  const u = new URL(cfg.authorization_endpoint);
-  u.searchParams.set('response_type', 'code');
-  u.searchParams.set('client_id', CLIENT_ID);
-  u.searchParams.set('redirect_uri', REDIRECT_URI);
-  u.searchParams.set('scope', SCOPE);
-  u.searchParams.set('state', state);
-  u.searchParams.set('aud', base);
-  u.searchParams.set('code_challenge', challenge);
-  u.searchParams.set('code_challenge_method', 'S256');
-  location.assign(u.toString());
-}
-
-/* ------------------------------------------------------------------ */
-/* Single job, with optional year windowing and a fallback variant     */
-/* ------------------------------------------------------------------ */
-function runOnce(base, token, job, params, range) {
-  const build = () => {
-    const u = new URL(base + '/' + job.type);
-    u.searchParams.set('patient', SESSION.patient);
-    u.searchParams.set('_count', '100');
-    for (const [k, v] of Object.entries(params || {})) u.searchParams.append(k, v);
-    if (range) {
-      const dp = job.dateParam || 'date';
-      u.searchParams.append(dp, range[0]);
-      u.searchParams.append(dp, range[1]);
-    }
-    return u.toString();
-  };
-  return fetchBundlePages(base, token, build);
-}
-
-async function pullJob(base, token, job) {
-  const variants = [job.params];
-  if (job.fallback) variants.push(job.fallback);
-
-  let lastErr = null;
-
-  for (const params of variants) {
-    try {
-      if (!job.yearly) return await runOnce(base, token, job, params, null);
-
-      const since = parseInt(document.getElementById('since').value, 10) || 2015;
-      const nowY = new Date().getFullYear();
-      const merged = { resourceType: 'Bundle', type: 'searchset', entry: [] };
-      const seen = new Set();
-      let pages = 0, anyOk = false;
-
-      for (let y = nowY; y >= since; y--) {
-        const range = ['ge' + y + '-01-01', 'lt' + (y + 1) + '-01-01'];
-        let b;
-        try { b = await runOnce(base, token, job, params, range); anyOk = true; }
-        catch (e) {
-          lastErr = e;
-          if (e.status === 400) continue;
-          throw e;
-        }
-        pages += b.__pages || 1;
-        for (const e of (b.entry || [])) {
-          const k = resourceKey(e);
-          if (seen.has(k)) continue;
-          seen.add(k); merged.entry.push(e);
-        }
-      }
-
-      if (!anyOk && lastErr) throw lastErr;
-      merged.total = merged.entry.length;
-      merged.__pages = pages;
-      return merged;
-
-    } catch (e) {
-      lastErr = e;
-      if (e.status !== 400) throw e;
-    }
-  }
-  throw lastErr;
-}
-
-/* ------------------------------------------------------------------ */
-/* Derived views                                                       */
-/* ------------------------------------------------------------------ */
-function derivePathology() {
-  const dr = allRecords['DiagnosticReport'];
-  if (!dr || !dr.entry) return;
-
-  const hit = dr.entry.filter(e => {
-    const r = e.resource || {};
-    const codes = (r.category || []).flatMap(c => (c.coding || []).map(x => x.code || ''))
-      .concat((r.category || []).map(c => c.text || ''));
-    const svc = (r.serviceCode?.coding || []).map(x => (x.code || '') + ' ' + (x.display || ''));
-    const blob = (codes.join(' ') + ' ' + svc.join(' ') + ' ' + (r.code?.text || '')).toLowerCase();
-    return /patholog/.test(blob) || codes.some(c => ['SP', 'PAT', 'CP'].includes(c));
-  });
-
-  if (hit.length) {
-    allRecords['Pathology (derived)'] = {
-      resourceType: 'Bundle', type: 'searchset', total: hit.length, entry: hit
-    };
-  }
-}
-
-async function resolveStudies(base, token) {
-  const rs = allRecords['ResearchSubject'];
-  if (!rs || !rs.entry || !rs.entry.length) return null;
-
-  const refs = new Set();
-  for (const e of rs.entry) {
-    const r = e.resource?.study?.reference;
-    if (r) refs.add(r);
-  }
-  if (!refs.size) return null;
-
-  const entries = [];
-  for (const ref of refs) {
-    const u = ref.startsWith('http') ? ref : base + '/' + ref.replace(/^\//, '');
-    try {
-      const r = await fetch(u, {
-        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/fhir+json' }
-      });
-      if (r.ok) entries.push({ resource: await r.json() });
-    } catch (_) {}
-  }
-  return { resourceType: 'Bundle', type: 'searchset', total: entries.length, entry: entries };
-}
-
-/* ------------------------------------------------------------------ */
-/* Trade + full pull                                                   */
-/* ------------------------------------------------------------------ */
-async function trade(code) {
-  const base = sessionStorage.getItem('iss') || iss();
-  say('Trading the code ...');
-  const cfg = await cfgGet(base);
-
-  const tok = await fetch(cfg.token_endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'authorization_code',
-      code: code,
-      redirect_uri: REDIRECT_URI,
-      client_id: CLIENT_ID,
-      code_verifier: sessionStorage.getItem('verifier')
-    })
-  }).then(r => r.json());
-
-  if (!tok.access_token) { say('TOKEN ERROR: ' + JSON.stringify(tok, null, 2)); return; }
-
-  SESSION = { base: base, token: tok.access_token, patient: tok.patient || null };
-  meta = {
-    source: base,
-    patient: tok.patient || null,
-    scope: tok.scope || null,
-    pulledAt: new Date().toISOString()
-  };
-
-  out.textContent = 'Connected! Patient ID: ' + (tok.patient || 'not returned') + '\n';
-  if (tok.scope) say('Granted scopes: ' + tok.scope);
-
-  if (!tok.patient) { say('\nNo patient context returned.'); return; }
-
-  const deep = document.getElementById('deep').checked;
-  say('');
-
-  for (const job of PULLS) {
-    if (job.deep && !deep) continue;
-    try {
-      const b = await pullJob(base, tok.access_token, job);
-      allRecords[job.label] = b;
-      say(job.label + ': ' + b.total + ' records' +
-          (b.__pages > 1 ? ' (' + b.__pages + ' requests)' : ''));
-    } catch (e) {
-      if (e.status === 403) say(job.label + ': not permitted by this app registration');
-      else say(job.label + ': ' + e.message);
-    }
-  }
-
-  derivePathology();
-  if (allRecords['Pathology (derived)']) {
-    say('Pathology (derived): ' + allRecords['Pathology (derived)'].total + ' reports');
-  }
-
-  try {
-    const studies = await resolveStudies(base, tok.access_token);
-    if (studies && studies.total) {
-      allRecords['ResearchStudy'] = studies;
-      say('ResearchStudy: ' + studies.total + ' studies');
-    }
-  } catch (e) { say('ResearchStudy: ' + e.message); }
-
-  say('\n' + Object.keys(allRecords).length + ' resource sets retrieved.');
-  say('Now click "Save My Records to My PC".');
-  show('dl'); show('probeBtn'); show('deltaBtn'); show('ev');
-}
-
-/* ------------------------------------------------------------------ */
-/* Surgery window probe                                                */
-/* ------------------------------------------------------------------ */
-async function probeDate(day) {
-  if (!SESSION) { say('Connect first.'); return; }
-  if (busy) { say('Still working — wait for the current pull to finish.'); return; }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { say('Use YYYY-MM-DD.'); return; }
-
-  busy = true;
-  const from = shift(day, -7), to = shift(day, 21);
-  say('\n--- Surgery window ' + from + ' to ' + to + ' ---');
-
-  for (const p of DATE_PROBES) {
-    try {
-      const b = await fetchBundlePages(SESSION.base, SESSION.token, () => {
-        const u = new URL(SESSION.base + '/' + p.type);
-        u.searchParams.set('patient', SESSION.patient);
-        u.searchParams.set('_count', '100');
-        for (const [k, v] of Object.entries(p.extra || {})) u.searchParams.append(k, v);
-        if (p.param) {
-          u.searchParams.append(p.param, 'ge' + from);
-          u.searchParams.append(p.param, 'lt' + to);
-        }
-        return u.toString();
-      });
-      allRecords['Surgery ' + p.label] = b;
-      say(p.label + ': ' + b.total + ' records');
-    } catch (e) {
-      say(p.label + ': ' + (e.status === 403 ? 'not permitted by this app registration' : e.message));
-    }
-  }
-
-  say('Surgery window done.');
-  show('dl');
-  busy = false;
-}
-
-/* ------------------------------------------------------------------ */
-/* Delta probe: anything created or changed since a given date         */
-/* ------------------------------------------------------------------ */
-async function probeLastUpdated(day) {
-  if (!SESSION) { say('Connect first.'); return; }
-  if (busy) { say('Still working — wait for the current pull to finish.'); return; }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { say('Use YYYY-MM-DD.'); return; }
-
-  busy = true;
-  const since = shift(day, -1);
-  say('\n--- Changed since ' + since + ' ---');
-
-  const types = ['Procedure', 'DocumentReference', 'DiagnosticReport', 'Observation',
-                 'Encounter', 'MedicationRequest', 'ServiceRequest', 'Condition'];
-
-  for (const type of types) {
-    try {
-      const b = await fetchBundlePages(SESSION.base, SESSION.token, () => {
-        const u = new URL(SESSION.base + '/' + type);
-        u.searchParams.set('patient', SESSION.patient);
-        u.searchParams.set('_count', '100');
-        u.searchParams.append('_lastUpdated', 'gt' + since);
-        return u.toString();
-      });
-      allRecords['Delta ' + type] = b;
-      say(type + ': ' + b.total + ' changed');
-    } catch (e) {
-      say(type + ': ' + (e.status === 403 ? 'not permitted' : e.message));
-    }
-  }
-
-  say('Delta check done.');
-  show('dl');
-  busy = false;
-}
-
-/* ------------------------------------------------------------------ */
-/* Catch-all                                                           */
-/* ------------------------------------------------------------------ */
-async function tryEverything() {
-  if (!SESSION) { say('Connect first.'); return; }
-  if (busy) { say('Still working — wait.'); return; }
-
-  busy = true;
-  say('\nTrying Patient/$everything ...');
-  try {
-    const b = await fetchBundlePages(SESSION.base, SESSION.token,
-      () => SESSION.base + '/Patient/' + SESSION.patient + '/$everything?_count=100');
-    allRecords['Everything'] = b;
-    say('Everything: ' + b.total + ' resources');
-    show('dl');
-  } catch (e) {
-    say('Everything: ' + (e.status === 403 ? 'not permitted by this app registration' : e.message));
-  }
-  busy = false;
-}
-
-/* ------------------------------------------------------------------ */
-/* Entry points                                                        */
-/* ------------------------------------------------------------------ */
-async function main() {
-  const p = new URLSearchParams(location.search);
-  const err = p.get('error');
-  if (err) { say('LOGIN ERROR: ' + err + ' — ' + (p.get('error_description') || '')); return; }
-
-  const code = p.get('code');
-  if (!code) return;
-
-  const expected = sessionStorage.getItem('state');
-  if (expected && p.get('state') !== expected) {
-    say('STATE MISMATCH — refusing to trade. Start over with Connect.');
-    return;
-  }
-  history.replaceState({}, '', location.pathname);
-
-  try { await trade(code); } catch (e) { say('ERROR: ' + e.message); }
-}
-
-async function manualTrade() {
-  out.textContent = '';
-  const code = document.getElementById('mc').value.trim();
-  if (!code) { say('Paste a code first.'); return; }
-  if (!sessionStorage.getItem('verifier')) {
-    say('No verifier in memory — click Connect first, then use the code from that run.');
-    return;
-  }
-  try { await trade(code); } catch (e) { say('ERROR: ' + e.message); }
-}
-
-function download() {
-  const payload = { meta: meta, resources: allRecords };
-  const file = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file);
-  a.download = 'my-records-' + new Date().toISOString().slice(0, 10) + '.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
-
+const $ = id => document.getElementById(id);
+const say = t => { $('out').textContent += t+'\n'; };
+const pick = u => $('iss').value=u;
+const iss = () => $('iss').value.trim().replace(/\/+$/, '');
+let SESSION=null, allRecords={}, meta={}, requests=[], attachments={}, matches=[], busy=false, capabilities=null;
+const b64 = a => { let s=''; for(let i=0;i<a.length;i+=8192) s+=String.fromCharCode(...a.subarray(i,i+8192)); return btoa(s); };
+const b64url = a => b64(new Uint8Array(a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const decode = s => new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+function safeUrl(ref){ const b=new URL(SESSION.base+'/'); const u=new URL(ref,b); if(u.origin!==b.origin || !u.pathname.startsWith(b.pathname)) throw Error('Reference outside authorized FHIR base'); return u.href; }
+async function cfgGet(base){const r=await fetch(base+'/.well-known/smart-configuration'); if(!r.ok) throw Error('SMART HTTP '+r.status); return r.json();}
+async function start(){try{const base=iss(); const cfg=await cfgGet(base); const verifier=b64url(crypto.getRandomValues(new Uint8Array(32))); const state=b64url(crypto.getRandomValues(new Uint8Array(16))); sessionStorage.setItem('verifier',verifier);sessionStorage.setItem('state',state);sessionStorage.setItem('iss',base);sessionStorage.setItem('surg',$('surg').value);sessionStorage.setItem('since',$('since').value);sessionStorage.setItem('deep',String($('deep').checked));sessionStorage.setItem('extended',String($('extended').checked)); const challenge=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))); const u=new URL(cfg.authorization_endpoint); for(const [k,v] of Object.entries({response_type:'code',client_id:CLIENT_ID,redirect_uri:REDIRECT_URI,scope:SCOPE,state,aud:base,code_challenge:challenge,code_challenge_method:'S256'}))u.searchParams.set(k,v); location.assign(u.href);}catch(e){say(e.message);}}
+async function trade(code){const base=sessionStorage.getItem('iss'); const verifier=sessionStorage.getItem('verifier'); if(!base||!verifier)throw Error('Connect first'); const cfg=await cfgGet(base);const r=await fetch(cfg.token_endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:REDIRECT_URI,client_id:CLIENT_ID,code_verifier:verifier})});const t=await r.json();if(!r.ok||!t.access_token||!t.patient)throw Error('Token exchange failed: '+(t.error_description||t.error||r.status)); SESSION={base,token:t.access_token,patient:t.patient,scope:t.scope||''}; allRecords={};requests=[];attachments={};matches=[];capabilities=null;meta={source:base,patient:t.patient,scope:t.scope,pulledAt:new Date().toISOString()};sessionStorage.removeItem('verifier');sessionStorage.removeItem('state');say('Connected!');say('Granted scopes: '+SESSION.scope);for(const id of ['dl','probeBtn','deltaBtn','ev','extra'])$(id).style.display='inline-block';await run('full');}
+async function manualTrade(){say('Manual authorization code exchange');try{await trade($('mc').value.trim());}catch(e){say(e.message);}}
+async function main(){for(const id of ['surg','since'])if(sessionStorage.getItem(id))$(id).value=sessionStorage.getItem(id);for(const id of ['deep','extended'])if(sessionStorage.getItem(id)!==null)$(id).checked=sessionStorage.getItem(id)==='true';const p=new URLSearchParams(location.search);if(p.has('error')){say(p.get('error_description')||p.get('error'));return;}if(!p.has('code'))return;const expected=sessionStorage.getItem('state');if(!expected||p.get('state')!==expected){say('State mismatch. Connect again.');return;}history.replaceState({},'',location.pathname);try{await trade(p.get('code'));}catch(e){say(e.message);}}
+async function get(ref,accept='application/fhir+json'){const url=safeUrl(ref);const log={url,at:new Date().toISOString(),accept};requests.push(log);try{const r=await fetch(url,{headers:{Authorization:'Bearer '+SESSION.token,Accept:accept}});log.status=r.status;log.contentType=r.headers.get('content-type');const bytes=new Uint8Array(await r.arrayBuffer());const text=new TextDecoder().decode(bytes);let body;try{body=JSON.parse(text);}catch{} if(!r.ok){log.error=body||text;throw Error('HTTP '+r.status);}if(body&&typeof body==='object')return body;return {resourceType:'Binary',contentType:log.contentType||'application/octet-stream',data:b64(bytes)};}catch(e){log.failure=e.message;throw e;}}
+function query(type,params={}){const u=new URL(SESSION.base+'/'+type);for(const [k,v] of Object.entries(params))for(const x of [].concat(v))u.searchParams.append(k,x);return u.href;}
+async function pages(label,url){const entries=[],outcomes=[],seen=new Set(),visited=new Set();let n=0,first=null,err=null;try{while(url&&n<PAGE_LIMIT){url=safeUrl(url);if(visited.has(url))throw Error('Repeated pagination URL');visited.add(url);const b=await get(url);n++;if(!first)first=b;if(b.resourceType!=='Bundle'){if(b.resourceType==='OperationOutcome')outcomes.push(b);else entries.push({resource:b});url=null;break;}for(const e of b.entry||[]){const r=e.resource||{};if(r.resourceType==='OperationOutcome'||e.search?.mode==='outcome'){outcomes.push(r);continue;}const key=r.resourceType+'/'+(r.id||JSON.stringify(r))+'/'+(r.meta?.versionId||'');if(!seen.has(key)){seen.add(key);entries.push(e);}}url=b.link?.find(l=>l.relation==='next')?.url||null;}}catch(e){err=e.message;}const result={resourceType:'Bundle',type:'collection',total:entries.length,entry:entries,outcomes,serverTotal:first?.total,pages:n,partial:!!(url||err),error:err};allRecords[label]=result;say(label+': '+entries.length+' records; '+outcomes.length+' warnings'+(err?' — '+err:'')+(url?' [incomplete]':''));for(const o of outcomes)for(const i of o.issue||[])if(i.diagnostics)say('  '+i.diagnostics);return result;}
+const jobs={Patient:null,AllergyIntolerance:'patient',Condition:'patient',Immunization:'patient',MedicationRequest:'patient',MedicationDispense:'patient',MedicationStatement:'patient',Encounter:'patient',Coverage:'patient',DiagnosticReport:'patient',Specimen:'patient',Procedure:'patient',ServiceRequest:'patient',CareTeam:'patient',Device:'patient',Goal:'patient',DocumentReference:'patient',CarePlan:'patient',QuestionnaireResponse:'patient',Media:'subject',ExplanationOfBenefit:'patient',Consent:'patient',ResearchSubject:'individual',Appointment:'patient',MedicationAdministration:'patient',ImagingStudy:'patient',Flag:'patient',ClinicalImpression:'patient',RiskAssessment:'patient',AdverseEvent:'subject',FamilyMemberHistory:'patient'};
+async function pull(type,label=type,extra={},key=jobs[type]||'patient'){return pages(label,query(type,{[key]:SESSION.patient,_count:100,...extra}));}
+async function full(){await pages('Patient',SESSION.base+'/Patient/'+encodeURIComponent(SESSION.patient));for(const [type,key] of Object.entries(jobs)){if(!key)continue;await pull(type,type,{},key);}const cats=['laboratory','vital-signs'];if($('deep').checked)cats.push('survey','exam','social-history','activity','procedure','imaging','therapy');for(const category of cats){for(let y=new Date().getFullYear();y>=Math.max(1900,Number($('since').value)||2015);y--)await pull('Observation','Observation '+category+' '+y,{category,date:['ge'+y+'-01-01','lt'+(y+1)+'-01-01']});}await pull('Observation','Observation unfiltered');await pull('DiagnosticReport','Pathology category SP',{category:'SP'});await pull('DocumentReference','Pathology document type',{type:'11526-1'});await pull('Encounter','Inpatient filter',{class:'IMP'});}
+function shift(day,n){const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function windowDates(day){return $('extended').checked?[shift(day,-51),shift(day,41)]:[shift(day,-7),shift(day,22)];}
+const dateJobs={Encounter:'date',Procedure:'date',DiagnosticReport:'date',Observation:'date',DocumentReference:'date',ServiceRequest:'authored',MedicationRequest:'authoredon',MedicationDispense:'whenhandedover',MedicationAdministration:'effective-time',QuestionnaireResponse:'authored',Appointment:'date',Specimen:'collected',Consent:'date',Media:'created',ImagingStudy:'started',ExplanationOfBenefit:'created',Condition:'recorded-date'};
+async function surgery(){const day=$('surg').value;const [from,to]=windowDates(day);say('Surgery range '+from+' to before '+to);for(const [type,param] of Object.entries(dateJobs))await pull(type,'Surgery '+type,{[param]:['ge'+from,'lt'+to]});for(const category of ['laboratory','vital-signs','survey','exam','social-history','activity','procedure','imaging'])await pull('Observation','Surgery Observation '+category,{category,date:['ge'+from,'lt'+to]}); // Local selection remains independent of ignored server filters.
+const hits=[];for(const r of resources()){if(r.resourceType==='Patient')continue;const found=[];walk(r,(path,v)=>{if(typeof v==='string'&&/^(?:19|20)\d{2}-\d{2}-\d{2}(?:T|$)/.test(v)&&v.slice(0,10)>=from&&v.slice(0,10)<to)found.push({path,value:v});});if(found.length)hits.push({resource:r,matchingDates:found});}allRecords['Local surgery matches']={total:hits.length,entry:hits};say('Local surgery date matches: '+hits.length);}
+async function delta(){const day=$('surg').value;for(const type of ['Procedure','DocumentReference','DiagnosticReport','Observation','Encounter','MedicationRequest','ServiceRequest','Condition','Specimen','QuestionnaireResponse','Consent','ResearchSubject','Media','ExplanationOfBenefit'])await pull(type,'Delta '+type,{_lastUpdated:'ge'+day});}
+async function everything(){await pages('Everything',SESSION.base+'/Patient/'+encodeURIComponent(SESSION.patient)+'/$everything?_count=100');}
+function* resources(){const seen=new Set();for(const b of Object.values(allRecords))for(const e of b.entry||[]){const r=e.resource;if(!r||!r.resourceType||r.resourceType==='OperationOutcome')continue;const key=r.resourceType+'/'+(r.id||JSON.stringify(r))+'/'+(r.meta?.versionId||'');if(!seen.has(key)){seen.add(key);yield r;}}}
+function walk(v,fn,path='$'){if(v===null||v===undefined)return;if(typeof v==='object'){for(const [k,x] of Object.entries(v))walk(x,fn,path+'.'+k);}else fn(path,v);}
+async function downloadAttachments(){const targets=new Map();for(const r of resources()){function visit(o,path){if(!o||typeof o!=='object')return;if(typeof o.url==='string'&&(o.contentType||/^(?:Binary\/|https?:.*\/Binary\/)/.test(o.url))){const a=targets.get(o.url)||[];a.push({resource:r.resourceType+'/'+r.id,path,title:o.title,contentType:o.contentType});targets.set(o.url,a);}if(typeof o.data==='string'&&o.contentType){const key='inline:'+r.resourceType+'/'+r.id+':'+path;attachments[key]={sources:[{resource:r.resourceType+'/'+r.id,path}],body:{resourceType:'Binary',contentType:o.contentType,data:o.data}};}for(const [k,v] of Object.entries(o))if(typeof v==='object')visit(v,path+'.'+k);}visit(r,'$');}for(const [ref,sources] of targets){if(attachments[ref]?.body)continue;try{let body;try{body=await get(ref);}catch(e){if(!/HTTP (406|415)/.test(e.message))throw e;body=await get(ref,'*/*');}attachments[ref]={sources,body};say('Attachment downloaded '+ref);}catch(e){attachments[ref]={sources,error:e.message};say('Attachment failed '+ref+': '+e.message);}}say('Attachment references: '+targets.size+'; saved: '+Object.values(attachments).filter(a=>a.body).length);}
+async function linked(){const refs=new Set();for(const r of resources())walk(r,(p,v)=>{if(p.endsWith('.reference')&&typeof v==='string'&&/^(?:https?:.*\/)?(?:Encounter|Procedure|DiagnosticReport|Observation|Specimen|ServiceRequest|DocumentReference|Medication|MedicationRequest|Practitioner|PractitionerRole|Organization|Location|Device|ResearchStudy|ResearchSubject|Consent|Questionnaire|QuestionnaireResponse|Provenance|CareTeam|RelatedPerson)\/[^/]+(?:\/_history\/[^/]+)?$/.test(v))refs.add(v);});const existing=new Set([...resources()].map(r=>r.resourceType+'/'+r.id));for(const ref of refs){try{const url=safeUrl(ref);const relative=url.slice(SESSION.base.length+1);if(existing.has(relative))continue;await pages('Linked '+relative,url);}catch(e){say('Skipped reference: '+e.message);}}}
+async function research(){await pull('ResearchSubject','ResearchSubject individual',{},'individual');await pull('ResearchSubject','ResearchSubject patient',{},'patient');await pull('Consent');await pull('QuestionnaireResponse');await pull('ResearchStudy','ResearchStudy patient probe',{},'patient'); // Only patient-scoped requests; no unbounded study listing.
+const refs=new Set();for(const r of resources())walk(r,(p,v)=>{if(p.endsWith('.reference')&&typeof v==='string'&&/^(?:https?:.*\/)?ResearchStudy\/[^/]+$/.test(v))refs.add(v);});for(const ref of refs){try{await pages('Research study '+ref,safeUrl(ref));}catch(e){say(e.message);}}scan(true);}
+const researchPattern=/\b(?:IRB|HRPP|NCT\d{8}|research(?:subject|study)?|clinical trial|study arm|study protocol|study ID|study participant|study enrollment|research consent|institutional review board|human subjects?|investigational|randomiz(?:ed|ation)|enroll(?:ment|ed)|protocol|study|consent|sponsor|waiver|OnCore|REDCap|Advarra|IDE|IND|ancillary performed)\b/i;
+function scan(researchMode){const term=$('term').value.trim();if(!researchMode&&!term)return;matches=[];const match=v=>researchMode?researchPattern.test(v):v.toLowerCase().includes(term.toLowerCase());for(const r of resources())walk(r,(path,v)=>{if(typeof v==='string'&&(match(v)||match(path)))matches.push({resource:r.resourceType+'/'+r.id,path,value:v});});for(const [ref,a] of Object.entries(attachments)){const b=a.body;if(!b?.data||!(/text|xml|json|rtf|html/i.test(b.contentType||'')))continue;try{const t=decode(b.data);const re=researchMode?new RegExp(researchPattern.source,'gi'):new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');for(const m of t.matchAll(re))matches.push({attachment:ref,offset:m.index,match:m[0],context:t.slice(Math.max(0,m.index-180),m.index+180)});}catch(e){say('Could not decode '+ref);}}say('Search matches: '+matches.length);for(const m of matches.slice(0,100))say(JSON.stringify(m).slice(0,1000));if(matches.length>100)say('All matches available in export.');}
+async function capability(){capabilities=await get('metadata');say('CapabilityStatement saved');for(const r of capabilities.rest||[])for(const x of r.resource||[])say(x.type+': '+(x.searchParam||[]).map(p=>p.name).join(', '));}
+async function historyPull(){const list=allRecords['Local surgery matches']?.entry||[];for(const e of list){const r=e.resource;if(r.id)await pages('History '+r.resourceType+'/'+r.id,SESSION.base+'/'+r.resourceType+'/'+encodeURIComponent(r.id)+'/_history');}}
+async function provenance(){const seen=new Set();for(const e of allRecords['Local surgery matches']?.entry||[]){const r=e.resource;if(!r.id)continue;const target=r.resourceType+'/'+r.id;if(seen.has(target))continue;seen.add(target);await pages('Provenance '+target,query('Provenance',{target,_count:100}));}}
+async function run(which){if(!SESSION||busy){say('Connect first or wait for current request.');return;}busy=true;try{if(which==='full')await full();if(which==='surgery'||which==='all'){await surgery();await provenance();}if(which==='delta'||which==='all')await delta();if(which==='everything'||which==='all')await everything();if(which==='capabilities'||which==='all')await capability();if(which==='linked'||which==='all')await linked();if(which==='attachments'||which==='all')await downloadAttachments();if(which==='research'||which==='all')await research();if(which==='history')await historyPull();}catch(e){say('Stopped: '+e.message);}finally{busy=false;say('Finished step: '+which+'. Save your records.');}}
+function probeDate(){return run('surgery');}function probeLastUpdated(){return run('delta');}function tryEverything(){return run('everything');}
+function save(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+function download(){save('my-records-'+new Date().toISOString().slice(0,10)+'.json',{meta,resources:allRecords,attachments,requests,capabilities,matches});}
 main();
-</script>
-</body>
-</html>
+</script></body></html>
