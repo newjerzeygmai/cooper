@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>Records Explorer</title><style>:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#132b43;background:#f2f6fa;font-size:16px;line-height:1.5;color-scheme:light;--accent:#145da0}*{box-sizing:border-box}body{max-width:1100px;margin:0 auto;padding:32px 24px 60px}header{margin-bottom:24px}.eyebrow{font-size:.8rem;letter-spacing:.12em;color:#44647e;font-weight:750}h1{font-size:2.4rem;letter-spacing:-.04em;margin:8px 0}h2{font-size:1.2rem;margin:0 0 6px}h3{font-size:1rem;margin:0 0 10px}p{margin:0 0 12px;color:#40596e}section,details{background:#fff;border:1px solid #d4e0eb;border-radius:12px;padding:20px;margin:16px 0}section.tasks{padding:0;overflow:hidden}.task{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;padding:22px 24px;border-bottom:1px solid #dfE7ee}.task:last-child{border:0}.task p{margin-bottom:5px}.task span{font-size:.9rem;color:#385976}.task>button{min-width:235px}button,input,select,textarea{font:inherit}button{background:#145da0;color:white;border:1px solid #145da0;border-radius:8px;padding:12px 16px;cursor:pointer;font-weight:650}button:hover{background:#0a467c}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #de9f28;outline-offset:3px}button.quiet{background:#fff;color:#1b537e;border-color:#bed0e1}button:disabled{opacity:.55;cursor:wait}input,select,textarea{border:1px solid #9ab0c2;border-radius:7px;padding:10px;background:#fff;color:#132b43;width:100%;max-width:100%}input[type=checkbox]{width:auto;margin-right:8px}input[type=file]{padding:8px}label{display:block;font-size:.95rem;font-weight:650;margin:10px 0 5px}.inline{display:flex;align-items:center}select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#47637b 50%),linear-gradient(135deg,#47637b 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}select[size]{background-image:none}.sessionbar,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sessionbar{justify-content:space-between;border-top:1px solid #d3e0eb;padding-top:16px;margin-top:20px}.workbar{background:#e9f2fa}.workbar .actions{margin-top:14px}#checkpointStatus,.small,footer{font-size:.9rem;color:#4a6377;margin-top:7px}summary{font-weight:700;cursor:pointer}.inside{margin-top:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f6fa;color:#16324a;border-radius:8px;padding:14px;max-height:500px;overflow:auto;font-size:.9rem}table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;padding:9px;border-bottom:1px solid #dce6ef;font-size:.9rem;overflow-wrap:anywhere}a{color:#0d5b9d}.task input{margin:6px 0;max-width:500px}.photoGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.photoCard{border:1px solid #d6e2ec;padding:12px;border-radius:8px;overflow-wrap:anywhere}.photoCard img{width:100%;max-height:200px;object-fit:contain}.photoCard button{margin-top:10px}.connection{display:block;width:100%;text-align:left;background:#f4f8fc;color:#1b537e;margin:8px 0;font-weight:500}.response{border-bottom:1px solid #d6e2ec;padding:12px 0}.response summary{overflow-wrap:anywhere}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}footer{padding-top:20px}@media(max-width:650px){body{padding:20px 12px}.task{grid-template-columns:1fr;gap:12px;padding:20px}.task>button{width:100%;min-width:0}h1{font-size:2rem}.actions>button{flex:1}.grid{grid-template-columns:1fr}section,details{padding:16px}}
 </style></head>
-<body><header><div class="eyebrow">PERSONAL RECORDS TOOL · VERSION 4</div><h1>Records Explorer</h1><p>Choose what you want to do. Each button connects and continues with that task.</p><div class="sessionbar"><span id="state" role="status">Not connected</span><button id="disconnect" class="quiet">Disconnect</button></div></header>
+<body><header><div class="eyebrow">PERSONAL RECORDS TOOL · VERSION 4.1</div><h1>Records Explorer</h1><p>Choose what you want to do. Each button connects and continues with that task.</p><div class="sessionbar"><span id="state" role="status">Not connected</span><button id="disconnect" class="quiet">Disconnect</button></div></header>
 <main>
 <section class="tasks" aria-label="Choose a task">
 <article class="task"><div><h2>Get records</h2><p>Retrieve available record types, categories and every results page.</p><span id="status-records" role="status">Ready</span></div><button data-task="records">Connect & get records</button></article>
@@ -10,11 +10,12 @@
 <article class="task"><div><h2>Check an identifier</h2><p>See every local occurrence and follow matching returned records.</p><label for="quickId" class="sr-only">Identifier</label><input id="quickId" placeholder="Paste an identifier or select one from your files"><span id="status-identifier" role="status">Ready</span></div><button data-task="identifier">Connect & check ID</button></article>
 <article class="task"><div><h2>Compare saved pulls</h2><p>Open two or more JSON files below, oldest first. See exact field changes.</p><span id="status-compare" role="status">Ready</span></div><button data-local="compare">Compare files</button></article>
 <article class="task"><div><h2>Inspect responses</h2><p>View status codes, available headers and complete returned error bodies.</p><span id="status-responses" role="status">Ready</span></div><button data-task="responses">Connect & inspect</button></article>
-</section>
+<article class="task"><div><h2>Follow document IDs</h2><p>Read identifiers inside XML attachments, match known records and retrieve their linked patient records. Uses the Identifier field when filled.</p><span id="status-linked" role="status">Ready</span></div><button data-task="linked">Connect & follow document IDs</button></article>
+<article class="task"><div><h2>Read attachment details</h2><p>See doctors, roles, specialty codes, addresses and timestamps inside your saved XML files.</p></div><button data-local="xml">Read saved attachment details</button></article></section>
 <section class="workbar"><div><strong id="progress" role="status">Ready to start</strong><p id="checkpointStatus">Work checkpoints are kept in this browser on this device. Tokens stay in memory.</p></div><div class="actions"><button id="stopMain" class="quiet">Stop</button><button id="resumeMain" class="quiet">Resume saved work</button><button id="downloadAll">Download everything</button><button id="clearLocal" class="quiet">Clear saved work</button></div></section>
 <section><h2>Choose dates</h2><label class="inline"><input type="checkbox" id="allDates" checked> All available dates</label><p class="small">For a smaller time window, uncheck this and set dates in Advanced tools. Cancelled and stopped entries remain included.</p></section>
 <section id="simpleResults" hidden><h2 id="viewTitle">Connections</h2><div class="actions"><label for="mapFilter">Filter records</label><input id="mapFilter" placeholder="Identifier, type or words"><button id="saveMap" class="quiet">Save map</button></div><div class="grid"><div><label for="mapPick">Choose a record</label><select id="mapPick" size="8"></select></div><div><h3>Connected records</h3><div id="connectionView"></div></div></div><details><summary>Exact recorded fields and paths</summary><pre id="recordDetail"></pre></details><details><summary>Identifiers and external links</summary><pre id="linkDetail"></pre></details></section>
-<section id="photoResults" hidden><h2>Pictures and attachments</h2><p id="photoSummary"></p><div id="photoGrid" class="photoGrid"></div></section>
+<section id="xmlResults" hidden><h2>Decoded attachment fields</h2><p id="xmlSummary"></p><label for="xmlFilter">Filter by name, code, role, identifier or address</label><input id="xmlFilter" placeholder="Name, exact code or identifier"><div class="actions"><button id="xmlRead">Read attached XML</button><button id="xmlSave">Save all XML fields</button></div><p class="small">Shows returned attachment fields and exact identifier matches separately from app requests. Dates retain their original field and role context.</p><div id="xmlRows"></div></section><section id="photoResults" hidden><h2>Pictures and attachments</h2><p id="photoSummary"></p><div id="photoGrid" class="photoGrid"></div></section>
 <section id="responseResults" hidden><h2>Response groups</h2><p id="responseSummary"></p><label for="responseFilter">Status group</label><select id="responseFilter"><option value="all">All responses</option><option value="403">403</option><option value="400">400</option><option value="401">401</option><option value="404">404</option><option value="success">Successful</option><option value="failed">Network errors / unavailable</option></select><div id="responseList"></div></section>
 <section><h2>Open saved files</h2><input id="file" type="file" multiple accept=".json,application/json"><button id="load">Import selected JSON files</button><div id="importState" class="small">Files are read on this device.</div><label>Private target catalog (optional, separate file)</label><input id="catalogFile" type="file" accept=".json,application/json"><button id="loadCatalog">Load target catalog</button><div id="catalogState" class="small"></div><label>Known identifier / provider / resource</label><input id="filter" placeholder="Identifier, resource ID, account or medication"><select id="known" size="6"></select><button id="use">Use selected target</button><button id="inventory">Save local identifier inventory</button><details><summary>Patient identifiers (local or authenticated patient only)</summary><pre id="patientIds"></pre></details><details><summary>Search decoded local documents (no server requests)</summary><input id="localTerm" placeholder="wound, pathology, specimen, vendor, MAR, implant, laser, referral"><button id="localSearch">Search local narrative</button><pre id="localHits"></pre></details></section>
 <details id="setup"><summary>Connection settings</summary><div class="inside"><label for="version">FHIR version</label><select id="version"><option>R4</option><option>STU3</option><option>DSTU2</option></select><p class="small">Each version uses its own connection and dated results. The server decides which APIs are available.</p><section><label>FHIR server</label><input id="base" value="https://epicproxy.et0578.epichosted.com/FHIRProxy/api/FHIR/R4"><label>Public client ID</label><input id="client" value="698fbcc8-1275-4ffc-b82d-a96164fc56ee"><label>Registered redirect URI</label><input id="redirect" value=""><button id="discoverOnly">Check production metadata / SMART</button><button id="savePermission">Save permission and error report</button><label>Optional previous permission report for scope comparison</label><input type="file" id="oldPermission" accept=".json"><button id="comparePermission">Compare granted scopes</button><pre id="permissionDiff"></pre><details><summary>Granted scopes / server capability</summary><pre id="scopes"></pre></details><p class="small">Use the exact registered redirect URL. Host this as index.html at that URL, or register a separate redirect and change the field. No client secret. Tokens stay in memory.</p></section></div></details>
@@ -151,7 +152,7 @@ on('advancedRun',advancedRun);
 
 
 // Task workflows. Personal search targets are supplied by local files or live responses.
-const APP_VERSION='4.0.0';
+const APP_VERSION='4.1.0';
 let currentTask=null, checkpointTimer=null, pendingTargets=[], graphData=null, checkpointError=false;
 let rawHistory=[], attachmentTargets=new Map(), imageObjectURLs=[], visitScope=null;
 let activeRunId=null, resumeMode=false;
@@ -210,7 +211,7 @@ async function pullTypes(types,withDates=true){for(const type of types){if(cance
 async function fullPull(){const patient=await get('Patient/'+session.patient,'Authenticated Patient record');if(acceptedResource(patient)){const rows=[];store(patient,rows);addSeed(patient,'Authenticated patient');}const types=[...new Set((cap.rest||[]).flatMap(x=>x.resource||[]).map(x=>x.type).filter(t=>t!=='Patient'&&t!=='Binary'))];await pullTypes(types);await follow();if(!stop)await docs();}
 async function picturePull(){await pullTypes(['DocumentReference','DiagnosticReport','Media']);for(const r of all().values())if(['DocumentReference','DiagnosticReport','Media','Binary'].includes(r.resourceType))addSeed(r,'Attachment discovery');await follow();if(!stop)await docs();}
 
-async function executeTask(task,resume=false){if(busy)return;if(!session||session.expiry&&Date.now()>=session.expiry){currentTask=task;taskStatus(task,'Connecting');return connect();}validateDates();resumeMode=resume;if(!resume||!activeRunId){if(task==='records'&&live.size){snapshots.push({name:'Previous live pull '+(activeRunId||new Date().toISOString()),meta:{source:session.base,patient:session.patient},resources:new Map(live),attachments:Object.fromEntries(attachments)});live.clear();attachments.clear();attachmentTargets.clear();seeds.clear();cap=null;}activeRunId=crypto.randomUUID();}currentTask=task;busy=true;stop=false;count=0;limit=Infinity;runSeen=new Set();pendingTargets=pendingTargets.filter(x=>!['awaiting-login','unfinished','network-error'].includes(x.state));for(const x of attachmentTargets.values())if(x.state==='failed')x.state='not-attempted';document.querySelectorAll('[data-task]').forEach(b=>b.disabled=true);taskStatus(task,'Working');try{await discoverAuthenticated();if(task==='records')await fullPull();if(task==='pictures')await picturePull();if(task==='map'){if(!all().size)await fullPull();else{for(const r of all().values())addSeed(r,'Local source record');await follow();if(!stop)await docs();}buildGraph();}if(task==='identifier'){const value=$('quickId').value.trim();if(!value)throw Error('Paste an identifier or choose one from your saved files.');$('advTargets').value=value;traceLocal();for(const r of all().values())if(match(r,value))addSeed(r,'Exact local identifier');if(rel(value))await read(value,'Requested exact identifier',true);else if(/^\d+$/.test(value)){await csnSearch(value);await orderSearch(value);}await follow();if(!stop)await docs();buildGraph(value);}if(task==='responses'){await get('Patient/'+session.patient,'Authenticated Patient access');showResponses();}partialRun=stop||requests.some(r=>r.status>=400||r.failure)||pendingTargets.some(x=>x.state!=='downloaded');taskStatus(task,stop?'Paused · reconnect or resume to continue':'Finished · results ready');if(task==='pictures'||task==='records')showPictures();if(task==='records')buildGraph();showResponses();render();}catch(e){log(e.message);taskStatus(task,'Stopped: '+e.message);}finally{busy=false;document.querySelectorAll('[data-task]').forEach(b=>b.disabled=false);stats();await flushCheckpoint();}}
+async function executeTask(task,resume=false){if(busy)return;if(!session||session.expiry&&Date.now()>=session.expiry){currentTask=task;taskStatus(task,'Connecting');return connect();}validateDates();resumeMode=resume;if(!resume||!activeRunId){if(task==='records'&&live.size){snapshots.push({name:'Previous live pull '+(activeRunId||new Date().toISOString()),meta:{source:session.base,patient:session.patient},resources:new Map(live),attachments:Object.fromEntries(attachments)});live.clear();attachments.clear();attachmentTargets.clear();seeds.clear();cap=null;}activeRunId=crypto.randomUUID();}currentTask=task;busy=true;stop=false;count=0;limit=Infinity;runSeen=new Set();pendingTargets=pendingTargets.filter(x=>!['awaiting-login','unfinished','network-error'].includes(x.state));for(const x of attachmentTargets.values())if(x.state==='failed')x.state='not-attempted';document.querySelectorAll('[data-task]').forEach(b=>b.disabled=true);taskStatus(task,'Working');try{await discoverAuthenticated();if(task==='records')await fullPull();if(task==='pictures')await picturePull();if(task==='map'){if(!all().size)await fullPull();else{for(const r of all().values())addSeed(r,'Local source record');await follow();if(!stop)await docs();}buildGraph();}if(task==='identifier'){const value=$('quickId').value.trim();if(!value)throw Error('Paste an identifier or choose one from your saved files.');$('advTargets').value=value;traceLocal();for(const r of all().values())if(match(r,value))addSeed(r,'Exact local identifier');await retrieveKnownIdentifier(value);await follow();if(!stop)await docs();buildGraph(value);}if(task==='linked')await followAttachedIdentifiers();if(task==='responses'){await get('Patient/'+session.patient,'Authenticated Patient access');showResponses();}partialRun=stop||requests.some(r=>r.status>=400||r.failure)||pendingTargets.some(x=>x.state!=='downloaded');taskStatus(task,stop?'Paused · reconnect or resume to continue':'Finished · results ready');if(task==='pictures'||task==='records')showPictures();if(task==='records')buildGraph();showResponses();render();}catch(e){log(e.message);taskStatus(task,'Stopped: '+e.message);}finally{busy=false;document.querySelectorAll('[data-task]').forEach(b=>b.disabled=false);stats();await flushCheckpoint();}}
 async function chooseTask(task){if(task==='identifier'&&!$('quickId').value.trim()){$('quickId').focus();throw Error('Paste an identifier first.');}return executeTask(task);}
 
 function buildGraph(filter=''){const resources=all(),links=[],identifiers=[],external=[];for(const [ref,r] of resources){walk(r,(o,p)=>{if(typeof o.reference==='string')links.push({from:ref,path:p+'.reference',to:o.reference,provenance:'returned-record'});if(typeof o.url==='string'){const row={from:ref,path:p+'.url',to:o.url,contentType:o.contentType,provenance:'returned-record'};if(o.contentType)links.push(row);else if(/^https?:|^urn:/i.test(o.url))external.push(row);}if(typeof o.value==='string'&&(o.system||/identifier/i.test(p)))identifiers.push({resource:ref,path:p,system:o.system||'',value:o.value,provenance:'returned-record'});if(typeof o.system==='string')external.push({from:ref,path:p+'.system',to:o.system,kind:'identifier-or-code-namespace',provenance:'returned-record'});});}graphData={createdAt:new Date().toISOString(),records:resources.size,links,identifiers,external,attachmentTargets:[...attachmentTargets.values()],requestLogSeparate:true};$('simpleResults').hidden=false;if(filter)$('mapFilter').value=filter;filterMap();return graphData;}
@@ -241,5 +242,118 @@ const oldUse=$('use').onclick;$('use').onclick=async()=>{await oldUse();$('quick
 // Explicit retry control; no automatic loop around an access refusal.
 const retryButton=document.createElement('button');retryButton.textContent='Allow retry of previous failed requests';retryButton.className='quiet';retryButton.onclick=()=>{if(busy)return;denied.clear();for(const item of attachmentTargets.values())if(['failed','refused'].includes(item.state))item.state='not-attempted';log('Previous failed addresses can be retried on the next task.');};$('responseResults').append(retryButton);
 if(!globalThis.__RECORDS_TEST__)initialize();
+
+// Decoded XML fields are kept separate from FHIR resources and request logs.
+let decodedXmlIndex={documents:[],fields:[],roles:[],matches:[],errors:[]};
+function xmlLocal(e){return e.localName||String(e.nodeName||'').split(':').pop();}
+function xmlChildren(e,name){return Array.from(e.children||[]).filter(c=>!name||xmlLocal(c)===name);}
+function xmlDescendants(e,name){return Array.from(e.getElementsByTagName('*')).filter(c=>!name||xmlLocal(c)===name);}
+function xmlNamespace(system){const s=String(system||'').trim();return s==='http://hl7.org/fhir/sid/us-npi'?'2.16.840.1.113883.4.6':s.replace(/^urn:oid:/,'');}
+function xmlPath(el){const out=[];for(let e=el;e&&e.nodeType===1;e=e.parentElement){const n=xmlLocal(e);const peers=e.parentElement?xmlChildren(e.parentElement,n):[e];out.unshift(n+'['+(peers.indexOf(e)+1)+']');}return '/'+out.join('/');}
+function xmlAncestor(e,names){for(let p=e;p;p=p.parentElement)if(names.includes(xmlLocal(p)))return p;return null;}
+function xmlText(e){return String(e?.textContent||'').trim();}
+function xmlAttributes(e){return Object.fromEntries(Array.from(e.attributes||[]).map(a=>[a.name,a.value]));}
+function xmlSourceBodies(){return new Map([...localDocs].map(([k,v])=>[k,v.body||v]).concat([...attachments]));}
+function indexDecodedXml(){
+ const index={documents:[],fields:[],roles:[],matches:[],errors:[]},resources=all(),lookup=new Map();
+ function put(system,value,ref){if(!system||!value)return;const key=xmlNamespace(system)+'|'+String(value).trim();if(!lookup.has(key))lookup.set(key,new Set());lookup.get(key).add(ref);}
+ for(const [ref,r] of resources)for(const id of r.identifier||[])if(typeof id.value==='string')put(id.system,id.value,ref);
+ const incoming=new Map();
+ for(const [ref,r] of resources)walk(r,(o,p)=>{for(const [field,value] of [['url',o.url],['reference',o.reference]])if(typeof value==='string'){let key=rel(value)||value;if(!incoming.has(key))incoming.set(key,[]);incoming.get(key).push({source:ref,path:p+'.'+field});}});
+ for(const [key,body] of xmlSourceBodies()){
+  if(!body?.data||!/xml/i.test(body.contentType||''))continue;
+  let doc;try{doc=new DOMParser().parseFromString(new TextDecoder().decode(decodeBytes(body.data)),'application/xml');if(!doc.documentElement||doc.getElementsByTagName('parsererror').length)throw Error('XML parsing failed');}catch(e){index.errors.push({attachment:key,error:e.message});continue;}
+  const sources=[...(body.sources||[]),...(incoming.get(key)||[])];const uniqueSources=[...new Map(sources.map(s=>[s.source+'|'+s.path,s])).values()];
+  const root=doc.documentElement;
+  index.documents.push({attachment:key,root:xmlLocal(root),sources:uniqueSources});
+  for(const el of [root,...xmlDescendants(root)]){
+   const attrs=xmlAttributes(el),text=Array.from(el.childNodes||[]).filter(n=>n.nodeType===3||n.nodeType===4).map(n=>n.nodeValue||'').join('').trim();
+   const path=xmlPath(el),role=xmlAncestor(el,['assignedAuthor','assignedEntity','patientRole','representedOrganization','providerOrganization']);
+   if(Object.keys(attrs).length||text)index.fields.push({attachment:key,path,element:xmlLocal(el),attributes:attrs,...(text?{text}:{}),rolePath:role?xmlPath(role):null,provenance:'decoded-returned-attachment'});
+   if(xmlLocal(el)==='id'&&el.getAttribute('root')){
+    const system=el.getAttribute('root'),value=el.getAttribute('extension');let refs=new Set();
+    if(value)for(const ref of lookup.get(xmlNamespace(system)+'|'+value.trim())||[])refs.add(ref);
+    else for(const ref of lookup.get('urn:ietf:rfc:3986|urn:oid:'+system)||[])refs.add(ref);
+    for(const ref of refs)index.matches.push({attachment:key,path,system,value:value||'urn:oid:'+system,resource:ref,rolePath:role?xmlPath(role):null,provenance:'exact-identifier-system-and-value-match'});
+   }
+   if(['assignedAuthor','assignedEntity'].includes(xmlLocal(el))){
+    const parent=el.parentElement,section=xmlAncestor(el,['section']);
+    const ids=xmlChildren(el,'id').map(x=>xmlAttributes(x));
+    const names=xmlChildren(el,'assignedPerson').flatMap(p=>xmlDescendants(p,'name').map(xmlText)).filter(Boolean);
+    const codes=xmlChildren(el,'code').flatMap(c=>[c,...xmlDescendants(c,'translation')].map(x=>({...xmlAttributes(x),originalText:xmlChildren(x,'originalText').map(xmlText)})));
+    const addresses=xmlChildren(el,'addr').map(a=>({use:a.getAttribute('use'),fields:xmlChildren(a).map(x=>({field:xmlLocal(x),value:xmlText(x),attributes:xmlAttributes(x)}))}));
+    const times=parent?xmlChildren(parent,'time').map(t=>({attributes:xmlAttributes(t),bounds:xmlChildren(t).map(x=>({field:xmlLocal(x),...xmlAttributes(x)}))})):[];
+    index.roles.push({attachment:key,path,section:section?xmlChildren(section,'title').map(xmlText).join(' / '):'XML header',role:parent?xmlLocal(parent):null,roleCode:parent?.getAttribute('typeCode')||null,names,identifiers:ids,codes,addresses,times,provenance:'decoded-returned-attachment'});
+   }
+  }
+ }
+ decodedXmlIndex=index;return index;
+}
+function xmlQueryMatches(role,q,index=decodedXmlIndex){
+ if(!q)return true;const needle=q.trim().toLowerCase();
+ const refs=index.matches.filter(m=>m.attachment===role.attachment&&m.rolePath===role.path).map(m=>m.resource);
+ if(refs.some(ref=>ref.toLowerCase()===needle))return true;
+ // Short numeric values are exact code/ID matches, never substrings of long IDs.
+ if(/^\d+$/.test(needle))return role.identifiers.some(i=>String(i.extension||'').trim()===needle)||role.codes.some(c=>c.code===needle);
+ return JSON.stringify(role).toLowerCase().includes(needle);
+}
+function showXmlFields(rebuild=true){
+ const index=rebuild?indexDecodedXml():decodedXmlIndex,q=$('xmlFilter').value.trim(),root=$('xmlRows');root.replaceChildren();
+ const rows=index.roles.filter(r=>xmlQueryMatches(r,q,index));
+ $('xmlResults').hidden=false;$('xmlSummary').textContent=`${index.documents.length} XML attachments · ${index.fields.length} exact fields · ${index.matches.length} identifier matches · ${rows.length} provider-role entries shown`;
+ for(const role of rows){const d=document.createElement('details'),s=document.createElement('summary'),pre=document.createElement('pre');
+  const exact=index.matches.filter(m=>m.attachment===role.attachment&&m.rolePath===role.path),names=role.names.length?role.names.join(', '):'Name not supplied in this XML block';
+  s.textContent=names+' · '+role.section+' · '+role.role+' · '+role.codes.map(c=>c.displayName||c.code).join(' / ');
+  pre.textContent=JSON.stringify({...role,matchedReturnedRecords:exact},null,2);d.append(s,pre);root.append(d);
+ }
+ if(!rows.length){const p=document.createElement('p');p.textContent='No matching role entries in the decoded XML attachments currently loaded.';root.append(p);}
+}
+function xmlRefsForQuery(q,rebuild=true){
+ const index=rebuild||!decodedXmlIndex.documents.length?indexDecodedXml():decodedXmlIndex,refs=new Set();
+ if(!q){for(const m of index.matches)refs.add(m.resource);return refs;}
+ const rolePaths=new Set(index.roles.filter(r=>xmlQueryMatches(r,q,index)).map(r=>r.attachment+'|'+r.path));
+ for(const m of index.matches)if(rolePaths.has(m.attachment+'|'+m.rolePath)||m.resource===q||String(m.value).trim()===q.trim()||m.system+'|'+m.value===q)refs.add(m.resource);
+ return refs;
+}
+async function followAttachedIdentifiers(){
+ if(!attachments.size&&!localDocs.size)await picturePull();
+ const q=$('quickId').value.trim(),refs=xmlRefsForQuery(q);for(const [ref,r] of all())if(q&&match(r,q))refs.add(ref);
+ log('Decoded attachment identifiers matched '+refs.size+' existing returned record(s).');
+ for(const ref of refs){if(cancelled())break;const type=ref.split('/')[0];if(type==='Practitioner')await providerSearch(ref);else if(type==='Encounter'){await read(ref,'Encounter matched by XML identifier');if($('related').checked)await relatedEncounter(ref);}else if(type==='DocumentReference')await read(ref,'Document matched by XML identifier');}
+ await follow();if(!stop)await docs();buildGraph(q);showXmlFields();
+}
+const originalBuildGraph=buildGraph;
+buildGraph=function(filter=''){
+ const graph=originalBuildGraph(filter),index=indexDecodedXml();graph.decodedXml={documents:index.documents,matches:index.matches,errors:index.errors};
+ for(const match of index.matches)graph.links.push({from:match.attachment,to:match.resource,path:match.path,system:match.system,value:match.value,provenance:match.provenance});
+ filterMap();return graph;
+};
+const originalShowRecord=showRecord;
+showRecord=function(){originalShowRecord();if(!decodedXmlIndex.documents.length)return;const ref=$('mapPick').value;
+ const matches=decodedXmlIndex.matches.filter(m=>m.resource===ref);if(matches.length)$('linkDetail').textContent=JSON.stringify({returnedJson:JSON.parse($('linkDetail').textContent||'{}'),decodedXmlMatches:matches,matchingXmlRoleEntries:decodedXmlIndex.roles.filter(r=>matches.some(m=>m.attachment===r.attachment&&m.rolePath===r.path))},null,2);
+};
+const originalExportWithXml=exportData;
+exportData=function(){return {...originalExportWithXml(),appVersion:APP_VERSION,decodedXmlIndex:indexDecodedXml()};};
+const originalProviderSearch=providerSearch;
+providerSearch=async function(query){
+ let refs=xmlRefsForQuery(query,false);const exact=all().get(query);if(exact?.resourceType==='Practitioner')refs.add(query);
+ for(const [ref,r] of all())if(r.resourceType==='Practitioner'&&match(r,query))refs.add(ref);
+ const providers=[...refs].filter(ref=>ref.startsWith('Practitioner/'));
+ if(!providers.length)return originalProviderSearch(query);
+ for(const ref of providers){if(cancelled())break;await originalProviderSearch(ref);}
+};
+async function retrieveKnownIdentifier(value){
+ const linked=xmlRefsForQuery(value),providers=[...all()].filter(([ref,r])=>r.resourceType==='Practitioner'&&match(r,value));
+ if(value.startsWith('Practitioner/')||providers.length||[...linked].some(ref=>ref.startsWith('Practitioner/')))return providerSearch(value);
+ if(rel(value))return read(value,'Requested exact identifier',true);
+ if(/^\d+$/.test(value)){await csnSearch(value);await orderSearch(value);}
+ for(const ref of linked)if(ref.startsWith('Encounter/')){await read(ref,'XML identifier match');if($('related').checked)await relatedEncounter(ref);}else if(ref.startsWith('DocumentReference/'))await read(ref,'XML identifier match');
+}
+$('xmlRead').onclick=()=>showXmlFields();
+$('xmlFilter').oninput=()=>showXmlFields(false);
+$('xmlSave').onclick=()=>save('decoded-xml-fields.json',indexDecodedXml());
+$('mapPick').onchange=()=>showRecord();
+taskNames.linked='Follow attached document IDs';
+document.querySelector('[data-local="xml"]').onclick=()=>showXmlFields();
 
 </script></body></html>
