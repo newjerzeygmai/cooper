@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Statement | xebEXPRESS2</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f7fa;--panel:#fff;--ink:#192b3a;--muted:#526779;--line:#d5dfe7;--accent:#075b84;--note:#fff8e8;--noteink:#704c13}
+@media(prefers-color-scheme:dark){:root{--bg:#101820;--panel:#192631;--ink:#e6eef4;--muted:#b3c4d3;--line:#3e5262;--accent:#8ad1fa;--note:#352d1e;--noteink:#ffe2a4}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+header,main,footer{max-width:800px;margin:auto;padding:24px}header{padding-top:36px;padding-bottom:0}
+.brand{font-weight:700;font-size:21px;letter-spacing:-.4px}nav{display:flex;flex-wrap:wrap;gap:20px;margin:12px 0 0}a{color:var(--accent);text-underline-offset:3px}
+article{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(20px,5vw,42px)}
+h1{font-size:clamp(28px,5vw,38px);line-height:1.2;letter-spacing:-.8px;margin:0 0 8px}h2{font-size:20px;line-height:1.3;margin:28px 0 8px}p{margin:8px 0 14px}li{margin:6px 0}
+small,.muted,footer{color:var(--muted)}
+nav a[aria-current]{font-weight:700}footer{font-size:14px;padding-top:0}
+</style>
+</head>
+<body>
+<header><div class="brand">xebEXPRESS2</div><nav aria-label="Policy pages"><a href="privacy.html">Privacy Policy</a><a href="security.html" aria-current="page">Security Statement</a><a href="terms.html">Terms of Use</a></nav></header>
+<main><article>
+<h1>Security Statement</h1>
+<p class="muted">Last updated: December 27, 2026</p>
+<section><h2>Authorized access</h2><p>The application is intended to retrieve records only through valid authorization and the permissions granted by the healthcare provider. SMART on FHIR uses OAuth authorization; access depends on the provider&#x27;s authentication and granted scopes.</p></section><section><h2>Credentials and network connections</h2><p>Use the legitimate provider sign-in page. Treat access tokens, refresh tokens, API keys, and private keys as sensitive. Avoid placing credentials in public files, screenshots, logs, or shared repositories. Use HTTPS for remote services and validate the destination of any request that carries authorization or sensitive headers. A local loopback callback is not the remote FHIR server.</p></section><section><h2>Local record protection</h2><p>Downloaded records may contain sensitive medical and identifying information. Use a trusted device, screen lock, operating-system access controls, encryption where available, and protected backups. Verify whether browser storage, databases, export files, and logs are encrypted or otherwise protected in your installed configuration.</p></section><section><h2>Connected services</h2><p>Review the trustworthiness and privacy practices of external services before enabling them. Do not upload sensitive records or transmit credentials to an unrelated destination. Optional AI and cloud integrations should be evaluated separately.</p></section><section><h2>Security reporting</h2><p>Report suspected vulnerabilities or unintended disclosures to the application operator. Do not include passwords, tokens, or unnecessary medical information in a security report. If credentials may have been exposed, revoke access through the provider and replace affected credentials where applicable.</p></section><section><h2>Security limitations</h2><p>No software can guarantee absolute security. This statement describes intended safeguards and recommended operating practices, not proof of an independent security audit, certification, or HIPAA compliance.</p></section>
+<section><h2>Application contact</h2><p>Email: [insert dedicated application contact email]</p></section>
+</article></main>
+<footer>xebEXPRESS2 &middot; Independent patient records application</footer>
+</body>
+</html>
