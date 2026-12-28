@@ -27,6 +27,9 @@ summary{cursor:pointer;font-weight:750;color:var(--text);list-style:none}
 summary::-webkit-details-marker{display:none}
 summary:after{content:"＋";float:right;color:var(--text);font-size:16px;line-height:1}
 details[open]>summary:after{content:"−"}
+main>section>.section-collapse{border:0;margin:0;padding:0;background:transparent;box-shadow:none}
+.section-collapse>summary h2{display:inline;margin:0}
+.section-collapse[open]>summary{margin-bottom:12px}
 h2{font-size:16px;line-height:1.3;margin:0 0 12px;color:var(--text)}
 a{color:var(--text)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
@@ -69,10 +72,10 @@ input[type=checkbox]{accent-color:var(--primary)}
 .inline-check{display:flex;grid-template-columns:none;align-items:center;gap:6px;white-space:nowrap}
 .inline-check input[type=checkbox]{width:16px;height:16px;min-height:16px;flex:0 0 16px;margin:0;padding:0;border-radius:3px}
 input[type=file]{max-width:100%;background:var(--surface-muted)}
-#codes,#counts{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}
-#codes{margin-top:10px}
-.c{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--surface-muted);color:var(--muted);font-size:12px}
-.c b{display:block;margin-top:2px;font-size:20px;line-height:1.25;color:var(--text)}
+#codes,#counts{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:6px}
+#codes{margin-top:6px}
+.c{border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:var(--surface-muted);color:var(--muted);font-size:12px}
+.c b{display:block;font-size:18px;line-height:1.25;color:var(--text)}
 #list{max-height:32vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface-muted);font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
 .row{padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row:hover{background:var(--primary-soft)}
@@ -86,7 +89,17 @@ input[type=file]{max-width:100%;background:var(--surface-muted)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:36vh;overflow:auto;color:var(--text)}
 #issues{max-height:18vh;color:var(--text)}
 #status,#persist{font-size:12px;color:var(--muted)}
+.top-activity-area{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.75fr);gap:8px;margin:0 0 10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow)}
+.top-activity-area #persist{grid-column:1/-1}
+#skipTarget{margin:0}
+#liveActivity{max-height:12vh;margin:0}
 #auth{font-size:12px;font-weight:700;color:var(--text)}
+.authorization-toolbar{align-items:flex-end;flex-wrap:nowrap;overflow-x:auto}
+.authorization-toolbar pre{flex:1 1 190px;min-width:190px;min-height:36px;max-height:36px;margin:0;padding:7px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.authorization-toolbar label{flex:0 0 330px}
+.authorization-toolbar label select{width:100%}
+.authorization-toolbar #authRemainingLabel{flex:0 0 auto;min-width:120px;white-space:nowrap}
+.authorization-toolbar>button{flex:0 0 auto;white-space:nowrap}
 #topMetrics{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:11px;color:var(--muted)}
 #topMetrics .topMetric{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface-muted);white-space:nowrap}
 #topMetrics strong{font-size:11px;font-variant-numeric:tabular-nums;color:var(--text)}
@@ -100,20 +113,24 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
  header>strong{font-size:16px}
  main{padding:12px 10px 24px}
  section,details{padding:12px;border-radius:11px}
+ .top-activity-area{grid-template-columns:1fr}
  .fields{grid-template-columns:1fr}
  .bar>label{min-width:min(100%,180px)}
  .connection-toolbar{flex-wrap:wrap;overflow-x:visible}
  .connection-picker,.connection-primary-actions{flex:1 1 100%}
  .connection-primary-actions,.connection-actions{flex-wrap:wrap}
  .connection-primary-actions>button,.connection-actions>button{flex:1 1 auto;white-space:normal}
+ .authorization-toolbar{flex-wrap:wrap;overflow-x:visible}
+ .authorization-toolbar pre,.authorization-toolbar label{flex:1 1 100%;min-width:0}
+ .authorization-toolbar>button{flex:1 1 auto;white-space:normal}
  .scope-tools{grid-template-columns:1fr}
  .auth-scope-columns{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style></head><body>
 <header><strong>xePRESS Medical Record Explorer</strong>
-<div class="bar"><button id="bRun">Run</button><button id="bPause">Pause</button><button id="bResume">Resume</button><button id="bStop">Stop</button><button id="bSkip" disabled>Skip selected URL</button><button id="bLogin">Login</button><button id="bLogout">Logout</button><button id="bOpenExplorer">Open FHIR Explorer</button>
-<span id="status"></span><span id="persist"></span></div>
+<div class="bar"><button id="bRun">Run</button><button id="bPause">Pause</button><button id="bResume">Resume</button><button id="bStop">Stop</button><button id="bSkip" disabled>Skip selected URL</button><button id="bLogin">Login</button><button id="bLogout">Logout</button>
+<span id="status"></span></div>
 <div id="topMetrics" role="status" aria-live="polite">
 <span class="topMetric topState">Cooper access <strong id="topConn">Checking…</strong></span>
 <span class="topMetric" aria-live="off">Token expires <strong id="topToken">—</strong></span>
@@ -126,10 +143,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
 <span class="topMetric">HTTP 400 <strong id="top400">0</strong></span>
 <span class="topMetric">HTTP 403 <strong id="top403">0</strong></span>
 <span class="topMetric">HTTP 410 <strong id="top410">0</strong></span>
-</div>
-<div id="skipTarget">Select a request to choose a URL to skip.</div>
-<div id="liveActivity" aria-label="Live request activity">No active requests.</div></header>
+</div></header>
 <main>
+<div class="top-activity-area" aria-label="Storage and live activity">
+<span id="persist"></span>
+<div id="skipTarget">Select a request to choose a URL to skip.</div>
+<div id="liveActivity" aria-label="Live request activity">No active requests.</div>
+</div>
 <details id="connectionSection" open><summary>1 · Connection</summary>
 <div class="bar connection-toolbar">
  <label class="connection-picker">Select Connection <select id="connectionSelect"><option value="">No saved connections</option></select></label>
@@ -138,8 +158,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
  </div>
 </div>
 <pre id="legacyConnectionNotes"></pre>
-<div class="bar"><label>Authentication method <select id="authMethod"><option value="smart">SMART on FHIR — Standalone</option><option value="smart-ehr">SMART on FHIR — EHR Launch</option><option value="oauth-pkce">OAuth 2.0 — Authorization Code with PKCE</option><option value="oauth-code">OAuth 2.0 — Authorization Code</option><option value="oauth-client">OAuth 2.0 — Client Credentials</option><option value="smart-backend">SMART Backend Services</option><option value="bearer">Manual Bearer Token</option><option value="custom">Custom Authorization Header</option><option value="none">No Authentication</option><option value="basic">Basic Authentication</option><option value="apikey">API Key</option><option value="manual">Manual / Custom Authentication</option></select></label>
-<label id="manualAuthField" hidden><span id="manualAuthLabel"></span><input id="manualAuthValue" type="password" autocomplete="off" spellcheck="false"></label></div>
+<div class="bar"><label id="manualAuthField" hidden><span id="manualAuthLabel"></span><input id="manualAuthValue" type="password" autocomplete="off" spellcheck="false"></label></div>
 <div id="basicAuthConfig" class="bar" hidden><label>Username <input id="basicUsername" type="password" autocomplete="off" spellcheck="false"></label><label>Password <input id="basicPassword" type="password" autocomplete="off" spellcheck="false"></label></div>
 <div id="apiKeyConfig" class="bar" hidden><label>API key location <select id="apiKeyLocation"><option value="header">Header</option><option value="query">Query parameter</option></select></label><label>Header or parameter name <input id="apiKeyName" autocomplete="off" spellcheck="false"></label></div>
 <div id="manualAuthConfig" hidden><div class="fields"><label>Authentication header names (one per line or JSON array)<textarea id="manualHeaderNames" placeholder='["X-Auth"]'></textarea></label><label>Authentication header values (one per line or JSON array; session only)<textarea id="manualHeaderValues" autocomplete="off" placeholder='["value"]'></textarea></label><label>Authentication query parameter names (one per line or JSON array)<textarea id="manualQueryNames" placeholder='["api_key"]'></textarea></label><label>Authentication query parameter values (one per line or JSON array; session only)<textarea id="manualQueryValues" autocomplete="off" placeholder='["value"]'></textarea></label></div><div class="muted">Names and values are paired by position. Requests with missing values stop before sending; extra values are shown in attempt details during this session. Existing query parameters are kept without adding another with the same name. Values remain in page memory only.</div></div>
@@ -150,7 +169,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
  <div id="backendAuthConfig" class="fields" hidden><label>Private key (PEM PKCS#8 or JWK; session only)<textarea id="oauthPrivateKey" autocomplete="off"></textarea></label><label>Private key file path (local service)<input id="oauthKeyPath" autocomplete="off"></label><label>Key ID<input id="oauthKeyId"></label><label>Signing algorithm<input id="oauthAlgorithm" placeholder="RS384"></label><label>JWT lifetime in seconds (blank = 240)<input id="oauthJwtLifetime"></label></div>
  <div class="muted">Additional parameters and headers are saved with the connection. Entered secrets and keys remain in page memory; a client secret is temporarily kept in session storage during an OAuth redirect. Existing local-service file paths are also supported.</div>
 </div>
-<div class="muted">Manual credential fields remain in page memory and are cleared on reload or close. Complete request URLs, including authentication query values, may be saved in history and exports. Explicit Authorization headers take precedence. No Authentication does not add connection credentials; browser-managed credentials follow browser defaults.</div>
+<div class="bar connection-actions">
+<button id="bConnectionNew">New Connection</button><button id="bConnectionSave">Save</button><button id="bConnectionSaveAs">Save As</button><button id="bConnectionRename">Rename</button><button id="bConnectionDelete">Delete</button>
+<button id="bLegacyConnectionReview">Review legacy browser connection</button><button id="bLegacyConnectionImport">Import legacy connection</button></div>
 <div class="fields" id="connFields"></div>
 <details><summary>Discovery information</summary>
 <div class="bar"><button id="bDiscoverySave">Save discovery to connection</button><button id="bMigrateDiscovery">Migrate saved legacy discovery</button>
@@ -168,46 +189,49 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
 <div class="muted">The SMART and FHIR selections provide metadata assistance; additional selected documents are transferred as originals. Discovery history remains here.</div>
 <pre id="discoveryInfo">Not discovered yet.</pre>
 <label>Manual notes (stored locally, not sent)<textarea id="discoveryNotes" placeholder="Optional provider information; do not enter secrets"></textarea></label></details>
-<details open><summary>Authorization results</summary><div>Time remaining: <strong id="authRemaining">—</strong></div>
+<details open><summary>Authorization results</summary>
+<div class="bar authorization-toolbar">
+<pre id="authResults">Not logged in.</pre>
+<label>Authentication method <select id="authMethod"><option value="smart">SMART on FHIR — Standalone</option><option value="smart-ehr">SMART on FHIR — EHR Launch</option><option value="oauth-pkce">OAuth 2.0 — Authorization Code with PKCE</option><option value="oauth-code">OAuth 2.0 — Authorization Code</option><option value="oauth-client">OAuth 2.0 — Client Credentials</option><option value="smart-backend">SMART Backend Services</option><option value="bearer">Manual Bearer Token</option><option value="custom">Custom Authorization Header</option><option value="none">No Authentication</option><option value="basic">Basic Authentication</option><option value="apikey">API Key</option><option value="manual">Manual / Custom Authentication</option></select></label>
+<button id="bOpenExplorer">Open FHIR Explorer</button>
+<span id="authRemainingLabel">Time remaining: <strong id="authRemaining">—</strong></span>
+</div>
 <div class="auth-scope-columns">
 <div class="auth-scope-panel"><h3>Requested scopes</h3><pre id="requestedScopeResults">—</pre></div>
 <div class="auth-scope-panel"><h3>Granted scopes</h3><pre id="grantedScopeResults">—</pre></div>
 </div>
-<div class="bar connection-actions">
-<button id="bConnectionNew">New Connection</button><button id="bConnectionSave">Save</button><button id="bConnectionSaveAs">Save As</button><button id="bConnectionRename">Rename</button><button id="bConnectionDelete">Delete</button>
-<button id="bLegacyConnectionReview">Review legacy browser connection</button><button id="bLegacyConnectionImport">Import legacy connection</button></div>
-<pre id="authResults">Not logged in.</pre></details>
+</details>
 <div class="bar storage-toolbar"><label>Storage <select id="storage"><option value="browser">Browser database</option><option value="disk">Disk folder (streams to file)</option></select></label><button id="bFolder">Choose disk folder</button>
 <button id="bPrep">Check input</button><button id="bPrepReport">Download input report</button><button id="bClearInput">Clear request input</button></div>
 <div class="muted">Check input previews; Run submits. Clearing files does not clear this text.</div>
 </details>
 
-<section><h2>2 · Requests — exact explicit paths and text bodies</h2>
+<section><details class="section-collapse" open><summary><h2>2 · Requests — exact explicit paths and text bodies</h2></summary>
 <div class="bar"><label>Patient ID (PT) <input id="ptId" style="width:min(560px,90vw)" placeholder="paste the long patient ID once" spellcheck="false" autocomplete="off"></label><label class="inline-check"><input id="usePt" type="checkbox"> Replace {{PT}} markers in JSON</label></div>
 <textarea id="input" placeholder="Enter requests or JSON"></textarea>
 <div class="bar"><label>Add files <input type="file" id="files" multiple></label><label>Add folder <input type="file" id="dir" multiple webkitdirectory></label><button id="bClearFiles">Clear loaded files only</button><span id="fileInfo"></span></div>
-<div class="pane"><h3>Input report (unrecognized or unsent entries)</h3><pre id="issues"></pre><details><summary>Prepared request targets and text bodies</summary><pre id="prepared"></pre></details></div></section>
+<div class="pane"><h3>Input report (unrecognized or unsent entries)</h3><pre id="issues"></pre><details><summary>Prepared request targets and text bodies</summary><pre id="prepared"></pre></details></div></details></section>
 
-<section><h2>3 · Run counters</h2>
+<section><details class="section-collapse" open><summary><h2>3 · Run counters</h2></summary>
 <div id="counts"></div>
-<h3>HTTP status counters</h3><div class="muted">For the selected run, each attempt is counted by its recorded status. Only recorded statuses are shown, including 403, 410 and other codes. Browser status 0 is shown separately.</div><div id="codesEmpty"></div><div id="codes" class="bar"></div></section>
+<h3>HTTP status counters</h3><div id="codes" class="bar"></div></details></section>
 
-<section><h2>4 · Run actions</h2>
+<section><details class="section-collapse" open><summary><h2>4 · Run actions</h2></summary>
 <div class="bar"><label>Run <select id="runSel"></select></label><button id="bDel">Delete run</button><button id="bVerify">Verify storage</button><button id="bFixLen">Fix length-only "incomplete" records</button><button id="bRescue">Retry saving unsaved bytes</button><button id="bRecoveryExport">Export available recovery chunks</button></div>
 <div class="bar"><label>Connection when original settings are missing <select id="missingConnectionChoice"><option value="">Choose a connection</option></select></label><button id="bUseMissingConnection">Use for selected request</button></div>
 <div class="muted">Select an affected request in the Viewer or live activity, choose a connection here, then press Resume. Your choice applies to requests sharing that missing original connection in this run. The original request destination and existing parameters are retained.</div>
 <div class="bar"><button id="bApplyMissingManual">Apply missing manual values to selected request</button></div>
-<div class="muted">If a request stopped for missing manual values, select its authentication connection and enter the values above. Select the affected request, apply the missing values here, then press Resume. Previously captured values are unchanged.</div></section>
+<div class="muted">If a request stopped for missing manual values, select its authentication connection and enter the values above. Select the affected request, apply the missing values here, then press Resume. Previously captured values are unchanged.</div></details></section>
 
-<section><h2>5 · Downloads for selected run</h2>
+<section><details class="section-collapse" open><summary><h2>5 · Downloads for selected run</h2></summary>
 <div class="bar" id="dl"></div>
 <div class="bar"><button id="bPdfR">Medical records PDF (2xx, incl. partial)</button><button id="bPdfE">Errors PDF</button><button id="bAppReport">App request and error report</button>
 <label class="inline-check"><input type="checkbox" id="stream"> Stream ZIP straight to a file when the browser allows it</label>
 <label class="inline-check"><input type="checkbox" id="autoOrganize"> Automatically organize copies after downloading</label>
 <button id="bCollection">Choose collection parent folder</button><button id="bOrganize">Organize saved originals</button><span id="collectionFolder">No collection folder chosen</span></div>
-<pre id="organizationInfo"></pre></section>
+<pre id="organizationInfo"></pre></details></section>
 
-<section><h2>6 · Discover references in stored responses</h2>
+<section><details class="section-collapse" open><summary><h2>6 · Discover references in stored responses</h2></summary>
 <div class="bar"><button id="bInv">Scan originals / inventory</button><button id="bInvSave">Download inventory.json</button>
 <label>Inventory runs (optional)<select id="invRuns" multiple size="2"></select></label><button id="fPic">Pictures</button>
 <span>Links found in responses are followed automatically by the downloader. The scanner only reads stored responses.</span></div>
@@ -227,9 +251,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
 <pre id="invInfo" style="max-height:12vh"></pre>
 <div id="picturePanel" class="pane" hidden><h3>Pictures in stored responses</h3>
 <p>Discovered occurrences include repeated links and embedded pictures. Only locally stored pictures can be previewed; links are not requested here.</p>
-<div id="pictureSummary"></div><div id="pictureItems" style="max-height:50vh;overflow:auto;overflow-wrap:anywhere"></div></div></section>
+<div id="pictureSummary"></div><div id="pictureItems" style="max-height:50vh;overflow:auto;overflow-wrap:anywhere"></div></div></details></section>
 
-<section><h2>7 · Viewer</h2>
+<section><details class="section-collapse" open><summary><h2>7 · Viewer</h2></summary>
 <div class="bar"><label>Show <select id="filter"><option value="all">All</option><option value="problems">Errors / incomplete</option></select></label>
 <label>Search <input id="search" placeholder="path or status"></label>
 <button id="bPrev">◀</button><span id="pageInfo"></span><button id="bNext">▶</button>
@@ -240,9 +264,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
 <h3>HTTP responses 300–599</h3><div class="muted">Only responses exposed by the browser are shown. Binary or undecodable bodies are displayed as hexadecimal bytes.</div><div id="errorResponses"></div>
 <h3>Application failures</h3><pre id="applicationFailures"></pre>
 <h3>Transport / browser Fetch failures</h3><pre id="transportFailures"></pre>
-<div id="unclassifiedFailureSection" hidden><h3>Other / unclassified notices</h3><pre id="unclassifiedFailures"></pre></div></div></section>
+<div id="unclassifiedFailureSection" hidden><h3>Other / unclassified notices</h3><pre id="unclassifiedFailures"></pre></div></div></details></section>
 
-<section><h2>8 · Request learning and creation helper</h2>
+<section><details class="section-collapse" open><summary><h2>8 · Request learning and creation helper</h2></summary>
 <p class="muted">Review saved evidence and create request JSON locally. Nothing here sends requests or changes Section 2. Provider advertisements and earlier responses do not guarantee access or success.</p>
 <p class="muted">1. Choose a run if desired and review saved information. 2. Choose a resource, operation and value; preview and copy the JSON. Or check pasted JSON below. Scopes and provider permissions can still limit access.</p>
 <div class="bar"><label>Run to review <select id="helperRun"><option value="">No run selected</option></select></label>
@@ -270,9 +294,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
 <div id="catalogSummary">No catalog scan yet.</div><pre id="catalogNotes"></pre>
 <div class="bar"><button id="catalogPrev" disabled>◀</button><span id="catalogPage"></span><button id="catalogNext" disabled>▶</button></div>
 <pre id="catalogResults"></pre></div>
-</section>
+</details></section>
 
-<section><h2>9 · Explore recorded data</h2>
+<section><details class="section-collapse" open><summary><h2>9 · Explore recorded data</h2></summary>
 <p class="muted">Choose each step yourself. This view reads saved runs and Section 6 uploads locally; it does not fetch links, infer patient relationships, or send requests. Scan again after your sources change.</p>
 <div class="pane"><h3>Search the separate records-folder index</h3>
 <p class="muted">Run “Scan records.cmd” to read the chosen records folder and its ZIP contents. It saves a private database and search index in the separate dbase folder, without changing or copying the source files. Choose search-index.jsonl from the “xePRESS Records Index” folder below. The index contains private medical information. PDF text is indexed when readable; image-only pages may need OCR. Binary contents are listed, not interpreted.</p>
@@ -310,7 +334,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:12px/1.55 ui-monos
 <div class="pane"><h3>6 · Recorded code descriptions</h3>
 <p class="muted">Finds exact system-and-code matches in loaded ValueSet and CodeSystem records. Only descriptions actually recorded in those files are shown; no external lookup or interpretation is performed.</p>
 <button id="investCodeMatch" disabled>Find recorded code descriptions</button><div id="investCodes">Choose a record first.</div></div>
-</section>
+</details></section>
 
 </main>
 <script>
@@ -1754,6 +1778,20 @@ async function downloadAppReport(){
  }else{const parts=[];await writeZip(files,{write:b=>{parts.push(b)}},{});saveBlob(new Blob(parts,{type:'application/zip'}),name)}
  setStatus('App request and error report downloaded');
 }
+const HTTP_STATUS_LABELS={200:'OK',204:'No content',206:'Partial content',301:'Moved',302:'Redirect',304:'Not modified',400:'Bad request',401:'Unauthorized',403:'Forbidden',404:'Not found',405:'Method not allowed',406:'Not acceptable',408:'Request timeout',410:'Gone',415:'Unsupported media',422:'Unprocessable',429:'Too many requests',500:'Server error',501:'Not implemented',502:'Bad gateway',503:'Unavailable',504:'Gateway timeout'};
+function statusCards(codes){
+ const classes={2:0,3:0,4:0,5:0},all={};
+ for(const code of Object.keys(HTTP_STATUS_LABELS))all[code]=codes[code]||0;
+ for(const [code,value] of Object.entries(codes)){
+  all[code]=value;
+  const group=Math.floor(Number(code)/100);
+  if(Object.prototype.hasOwnProperty.call(classes,group))classes[group]+=value;
+ }
+ return [
+  ...Object.entries(classes).map(([group,value])=>[`All ${group}xx`,value]),
+  ...Object.entries(all).sort((a,b)=>Number(a[0])-Number(b[0])).map(([code,value])=>[code==='0'?'Browser response status 0':`HTTP ${code}${HTTP_STATUS_LABELS[code]?' '+HTTP_STATUS_LABELS[code]:''}`,value])
+ ];
+}
 function counts(reqs,atts){
  const c={'Prepared requests':reqs.length,'Not attempted':0,'Skipped by user':0,'Network attempts sent':0,'In progress':0,'HTTP responses received':0,'Body complete (any status)':0,'Empty bodies':0,'Saved & verified':0,'Network failures':0,'Interrupted':0,'Incomplete transfers':0,'Storage failures':0,'Engine errors':0},codes={};
  for(const r of reqs)if(r.skipped)c['Skipped by user']++;else if(!(S.byReq.get(r.key)||[]).length)c['Not attempted']++;
@@ -3111,8 +3149,7 @@ function render(){
  let lastSkipped=null;for(const r of S.reqs)if(r.skipped&&(!lastSkipped||r.skippedAt>lastSkipped.skippedAt))lastSkipped=r;
  if(lastSkipped)liveButton('Skipped',lastSkipped,lastOf(lastSkipped));
  $('counts').replaceChildren(...Object.entries(c).map(([k,v])=>{const d=document.createElement('div');d.className='c';d.textContent=k;const b=document.createElement('b');b.textContent=v.toLocaleString();d.append(b);return d}));
- {const host=$('codes');host.replaceChildren();$('codesEmpty').textContent=Object.keys(codes).length?'':S.run?'No response statuses recorded yet.':'Select a run to see its status counts.';
-  for(const [k,v] of Object.entries(codes).sort((a,b)=>a[0]-b[0])){const d=document.createElement('div'),b=document.createElement('b');d.className='c';d.textContent=k==='0'?'Browser response status 0':'HTTP '+k;b.textContent=v.toLocaleString();d.append(b);host.append(d)}}
+ $('codes').replaceChildren(...statusCards(codes).map(([label,value])=>{const d=document.createElement('div'),b=document.createElement('b');d.className='c';d.textContent=label;b.textContent=value.toLocaleString();d.append(b);return d}));
  renderResponseErrors();
  const activity=[];for(const r of S.reqs)if(r.isFollow){
   const attempts=S.byReq.get(r.key)||[];if(r.skipped)activity.push(`#${r.n} · skipped · ${r.path}`);else if(!attempts.length)activity.push(`#${r.n} · queued · ${r.path}`);
